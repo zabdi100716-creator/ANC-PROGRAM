@@ -844,6 +844,41 @@
     font-size:12.5px;
     color:var(--ink-soft);
   }
+/* Prefijo estático en ingreso manual */
+  .prefix-input-group{
+    display:flex;
+    align-items:stretch;
+    margin-bottom:14px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+    background:var(--white);
+  }
+  .prefix-input-group:focus-within{
+    border-color:var(--teal);
+  }
+  .prefix-static, .prefix-select{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    font-size:14px;
+    padding:0 12px;
+    border:none;
+    border-right:1.5px solid var(--line);
+    display:flex;
+    align-items:center;
+    user-select:none;
+    outline:none;
+    flex-shrink:0;
+  }
+  .prefix-input-group .modal-input{
+    border:none;
+    border-radius:0;
+    margin-bottom:0;
+    flex:1;
+    min-width:0;
+  }
 </style>
 </head>
 <body>
@@ -1421,7 +1456,11 @@
 <div class="modal-backdrop" id="manualEntryModal">
   <div class="modal-card">
     <p class="modal-title" id="manualEntryTitle">Escribir código 1 a mano</p>
-    <input type="text" class="modal-input" id="manualEntryInput" placeholder="Escribe el código aquí" autocomplete="off">
+    <div class="prefix-input-group">
+      <span id="manualPrefixStatic" class="prefix-static" style="display:none;"></span>
+      <select id="manualPrefixSelect" class="prefix-select" style="display:none;"></select>
+      <input type="text" class="modal-input" id="manualEntryInput" placeholder="Últimos 6 dígitos" autocomplete="off">
+    </div>
     <p class="hint" id="manualEntryHint" style="display:none; margin:-8px 0 12px;"></p>
     <div class="modal-actions">
       <button class="btn-outline" onclick="closeManualEntry()">Cancelar</button>
@@ -1956,41 +1995,75 @@
     }
   }
 
-  /* ============ INGRESO MANUAL (si falla la cámara) ============ */
+ /* ============ INGRESO MANUAL (prefijo fijo + últimos 6 dígitos) ============ */
+  const MANUAL_SUFFIX_LENGTH = 6;
   let manualSlot = null;
   let manualMode = 'staff';
+  let manualHasPrefix = false;
+
+  function getPrefixesForManual(slotNum, mode){
+    if(mode === 'audit'){
+      const rule = auditScanRules[slotNum];
+      return (rule && rule.prefixes) ? rule.prefixes : [];
+    }
+    return slotNum === 1 ? [CODE1_PREFIX] : CODE2_PREFIXES;
+  }
 
   function openManualEntry(slotNum, mode='staff'){
     manualSlot = slotNum;
     manualMode = mode;
     const label = mode === 'audit' ? (slotNum === 1 ? 'el cartón' : 'el pallet') : ('código ' + slotNum);
     document.getElementById('manualEntryTitle').textContent = 'Escribir ' + label + ' a mano';
+
     const input = document.getElementById('manualEntryInput');
     const hint = document.getElementById('manualEntryHint');
+    const staticEl = document.getElementById('manualPrefixStatic');
+    const selectEl = document.getElementById('manualPrefixSelect');
     const store = mode === 'audit' ? scannedAudit : (mode === 'despacho' ? scannedDespacho : scanned);
-    input.value = store[slotNum] || '';
-    if(mode === 'audit'){
-      const rule = auditScanRules[slotNum] || { prefixes: [], length: null };
-      if(rule.length) input.setAttribute('maxlength', rule.length);
-      else input.removeAttribute('maxlength');
+    const currentVal = store[slotNum] || '';
+
+    const prefixes = getPrefixesForManual(slotNum, mode);
+    manualHasPrefix = prefixes.length > 0;
+
+    staticEl.style.display = 'none';
+    selectEl.style.display = 'none';
+
+    if(prefixes.length === 1){
+      staticEl.textContent = prefixes[0];
+      staticEl.style.display = 'flex';
+      input.value = currentVal.startsWith(prefixes[0]) ? currentVal.slice(prefixes[0].length) : '';
+      input.setAttribute('maxlength', MANUAL_SUFFIX_LENGTH);
+      input.setAttribute('inputmode', 'numeric');
+      input.placeholder = 'Últimos ' + MANUAL_SUFFIX_LENGTH + ' dígitos';
       if(hint){
-        const parts = [];
-        if(rule.length) parts.push('tener exactamente ' + rule.length + ' caracteres');
-        if(rule.prefixes.length) parts.push('empezar con ' + rule.prefixes.join(' o '));
-        if(parts.length){
-          hint.textContent = 'Debe ' + parts.join(' y ') + '.';
-          hint.style.display = 'block';
-        } else {
-          hint.style.display = 'none';
-        }
-      }
-    } else {
-      input.setAttribute('maxlength', CODE_LENGTH);
-      if(hint){
-        hint.textContent = 'Debe tener exactamente ' + CODE_LENGTH + ' caracteres. Ej: ' + (slotNum === 1 ? 'CT9790000147407' : '01PL97900102730');
+        hint.textContent = 'El prefijo es fijo. Escribe solo los últimos ' + MANUAL_SUFFIX_LENGTH + ' dígitos.';
         hint.style.display = 'block';
       }
+    } else if(prefixes.length > 1){
+      selectEl.innerHTML = prefixes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      const matched = prefixes.find(p => currentVal.startsWith(p));
+      if(matched){
+        selectEl.value = matched;
+        input.value = currentVal.slice(matched.length);
+      } else {
+        input.value = '';
+      }
+      selectEl.style.display = 'block';
+      input.setAttribute('maxlength', MANUAL_SUFFIX_LENGTH);
+      input.setAttribute('inputmode', 'numeric');
+      input.placeholder = 'Últimos ' + MANUAL_SUFFIX_LENGTH + ' dígitos';
+      if(hint){
+        hint.textContent = 'Elige el prefijo y escribe solo los últimos ' + MANUAL_SUFFIX_LENGTH + ' dígitos.';
+        hint.style.display = 'block';
+      }
+    } else {
+      input.value = currentVal;
+      input.removeAttribute('maxlength');
+      input.removeAttribute('inputmode');
+      input.placeholder = 'Escribe el código';
+      if(hint) hint.style.display = 'none';
     }
+
     document.getElementById('manualEntryModal').classList.add('open');
     setTimeout(()=> input.focus(), 100);
   }
@@ -2001,19 +2074,33 @@
   }
 
   async function confirmManualEntry(){
-    const value = document.getElementById('manualEntryInput').value.trim().toUpperCase();
-    if(!value){
-      showToast('Escribe un código antes de continuar.', true);
-      return;
+    const suffix = document.getElementById('manualEntryInput').value.trim().toUpperCase();
+    const staticEl = document.getElementById('manualPrefixStatic');
+    const selectEl = document.getElementById('manualPrefixSelect');
+
+    let value = suffix;
+
+    if(manualHasPrefix){
+      if(suffix.length !== MANUAL_SUFFIX_LENGTH){
+        showToast('Debes escribir exactamente los últimos ' + MANUAL_SUFFIX_LENGTH + ' dígitos.', true);
+        return;
+      }
+      const activePrefix = (selectEl.style.display !== 'none') ? selectEl.value : staticEl.textContent;
+      value = activePrefix + suffix;
+    } else {
+      if(!value){
+        showToast('Escribe un código antes de continuar.', true);
+        return;
+      }
+      if(!isValidManualCodeForSlot(manualSlot, manualMode, value)){
+        showToast(invalidManualCodeMessage(manualSlot, manualMode), true);
+        return;
+      }
     }
-    if(!isValidManualCodeForSlot(manualSlot, manualMode, value)){
-      showToast(invalidManualCodeMessage(manualSlot, manualMode), true);
-      return;
-    }
+
     const proceed = await confirmNotDuplicate(manualMode, manualSlot, value);
-    if(!proceed){
-      return;
-    }
+    if(!proceed) return;
+
     if(manualMode === 'audit'){
       scannedAudit[manualSlot] = value;
       updateAuditScanUI();
@@ -2026,32 +2113,6 @@
     }
     showToast((manualMode === 'audit' ? (manualSlot === 1 ? 'Cartón' : 'Pallet') : ('Código ' + manualSlot)) + ' guardado ✓');
     closeManualEntry();
-  }
-
-  async function sendToWhatsApp(){
-    if(!(scanned[1] && scanned[2])) return;
-    const sendBtn = document.getElementById('sendBtn');
-    sendBtn.disabled = true;
-
-    try{
-      const { error } = await sb.from('scans').insert({
-        dni: staffDni,
-        name: staffName,
-        code1: scanned[1],
-        code2: scanned[2],
-        almacen_id: ALMACEN_ID
-      });
-      if(error) throw error;
-    }catch(e){
-      showToast('No se pudo guardar el registro, pero sí se abrirá WhatsApp.', true);
-    }
-
-    const message = [staffName, staffDni, scanned[1], scanned[2]].join('\n');
-    const url = 'https://wa.me/?text=' + encodeURIComponent(message);
-    window.location.href = url;
-
-    resetScanState();
-    sendBtn.disabled = false;
   }
 
   /* ============ LOGIN DESPACHO (DNI) ============ */
