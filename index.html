@@ -2615,7 +2615,8 @@
       productsCache = all.map(p => ({
         codigo: p.codigo,
         descripcion: p.descripcion,
-        _search: normalizeSearchText(p.codigo + ' ' + p.descripcion)
+        _code: normalizeSearchText(p.codigo),
+        _desc: normalizeSearchText(p.descripcion)
       }));
       productsLoaded = true;
       productsLoadedAlmacen = ALMACEN_ID;
