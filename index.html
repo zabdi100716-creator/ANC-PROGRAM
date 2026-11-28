@@ -1107,10 +1107,9 @@
           <div class="slot-num">1</div>
           <div class="slot-body">
             <div class="slot-label">Cartón</div>
-            <div class="slot-value empty" id="auditValue1">Sin escanear</div>
-            <button class="manual-link" onclick="openManualEntry(1,'audit')">Escribir a mano</button>
+            <div class="slot-value empty" id="auditValue1">Sin ingresar</div>
           </div>
-          <button class="slot-btn" onclick="startScan(1,'audit')">Escanear</button>
+          <button class="slot-btn" onclick="openManualEntry(1,'audit')">Escribir</button>
         </div>
         <div class="slot" id="auditSlot2">
           <div class="slot-num">2</div>
@@ -2002,11 +2001,13 @@
   let manualHasPrefix = false;
 
   function getPrefixesForManual(slotNum, mode){
+    // El prefijo fijo + 6 dígitos solo aplica para el Cartón (slot 1); el Pallet (slot 2) se escribe libre
+    if(slotNum !== 1) return [];
     if(mode === 'audit'){
       const rule = auditScanRules[slotNum];
       return (rule && rule.prefixes) ? rule.prefixes : [];
     }
-    return slotNum === 1 ? [CODE1_PREFIX] : CODE2_PREFIXES;
+    return [CODE1_PREFIX];
   }
 
   function openManualEntry(slotNum, mode='staff'){
@@ -2502,23 +2503,25 @@
     updateAuditSendBtnState();
   }
 
-  function updateAuditScanUI(){
-    for(const n of [1,2]){
-      const val = document.getElementById('auditValue'+n);
-      const slot = document.getElementById('auditSlot'+n);
+ function updateAuditScanUI(){
+    [1, 2].forEach(i => {
+      const slot = document.getElementById('auditSlot' + i);
+      const valEl = document.getElementById('auditValue' + i);
       const btn = slot.querySelector('.slot-btn');
-      if(scannedAudit[n]){
-        val.textContent = scannedAudit[n];
-        val.classList.remove('empty');
+      const val = scannedAudit[i];
+
+      if(val){
         slot.classList.add('done');
-        btn.textContent = 'Repetir';
+        valEl.textContent = val;
+        valEl.classList.remove('empty');
+        btn.textContent = (i === 1) ? 'Editar' : 'Cambiar';
       } else {
-        val.textContent = 'Sin escanear';
-        val.classList.add('empty');
         slot.classList.remove('done');
-        btn.textContent = 'Escanear';
+        valEl.textContent = (i === 1) ? 'Sin ingresar' : 'Sin escanear';
+        valEl.classList.add('empty');
+        btn.textContent = (i === 1) ? 'Escribir' : 'Escanear';
       }
-    }
+    });
     updateAuditSendBtnState();
   }
 
