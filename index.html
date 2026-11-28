@@ -796,7 +796,54 @@
     0%,100%{opacity:.3;}
     50%{opacity:1;}
   }
-
+/* Buscador inteligente de productos */
+  .smart-search-wrap{
+    position:relative;
+    width:100%;
+  }
+  .smart-dropdown{
+    position:absolute;
+    top:100%;
+    left:0;
+    right:0;
+    background:var(--white);
+    border:1.5px solid var(--ink);
+    border-top:none;
+    border-radius:0 0 12px 12px;
+    max-height:240px;
+    overflow-y:auto;
+    z-index:45;
+    box-shadow:0 10px 24px rgba(43,18,32,.18);
+    display:none;
+  }
+  .smart-dropdown.open{display:block;}
+  .smart-item{
+    padding:11px 14px;
+    border-bottom:1px dashed var(--line);
+    cursor:pointer;
+    transition:background .12s;
+  }
+  .smart-item:last-child{border-bottom:none;}
+  .smart-item:hover, .smart-item:active{background:var(--paper);}
+  .smart-item-desc{
+    font-family:'Archivo',sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    color:var(--ink);
+    line-height:1.25;
+  }
+  .smart-item-code{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--teal);
+    margin-top:2px;
+  }
+  .smart-empty{
+    padding:14px;
+    text-align:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
 </style>
 </head>
 <body>
@@ -1059,9 +1106,12 @@
     </div>
 
     <div id="auditProductWrap" style="display:none;">
-      <input type="text" class="modal-input" id="auditProductSearch" list="productsDatalist" placeholder="Busca el producto por código o nombre" autocomplete="off" oninput="onAuditProductInput()">
-      <input type="number" class="modal-input" id="auditQuantityInput" placeholder="Cantidad" min="0" step="1" oninput="updateAuditSendBtnState()">
-    </div>
+  <div class="smart-search-wrap">
+    <input type="text" class="modal-input" id="auditProductSearch" placeholder="Busca el producto por código o nombre" autocomplete="off" oninput="onAuditProductInput()" onfocus="onAuditProductInput()">
+    <div id="auditProductDropdown" class="smart-dropdown"></div>
+  </div>
+  <input type="number" class="modal-input" id="auditQuantityInput" placeholder="Cantidad" min="0" step="1" oninput="updateAuditSendBtnState()">
+</div>
     <datalist id="productsDatalist"></datalist>
 
     <button type="button" class="btn-small" id="addAuditItemBtn" style="width:100%; margin-bottom:12px;" disabled onclick="addAuditItem()">+ Agregar a esta auditoría</button>
@@ -2532,25 +2582,46 @@
     }
   }
 
-  /* ============ CATÁLOGO DE PRODUCTOS (compartido) ============ */
+ /* ============ CATÁLOGO DE PRODUCTOS (buscador inteligente) ============ */
   let productsCache = [];
   let productsLoaded = false;
+  let productsLoadedAlmacen = null;
+
+  function normalizeSearchText(str){
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
 
   async function ensureProductsLoaded(force=false){
-    if(productsLoaded && !force) return;
+    if(productsLoaded && !force && productsLoadedAlmacen === ALMACEN_ID) return;
     try{
-      const { data, error } = await sb
-        .from('products')
-        .select('codigo,descripcion')
-        .eq('almacen_id', ALMACEN_ID)
-        .order('descripcion', { ascending: true })
-        .limit(5000);
-      if(error) throw error;
-      productsCache = data || [];
+      let all = [];
+      let from = 0;
+      const pageSize = 1000;
+      while(true){
+        const { data, error } = await sb
+          .from('products')
+          .select('codigo,descripcion')
+          .eq('almacen_id', ALMACEN_ID)
+          .order('descripcion', { ascending: true })
+          .range(from, from + pageSize - 1);
+        if(error) throw error;
+        all = all.concat(data || []);
+        if(!data || data.length < pageSize) break;
+        from += pageSize;
+      }
+      productsCache = all.map(p => ({
+        codigo: p.codigo,
+        descripcion: p.descripcion,
+        _search: normalizeSearchText(p.codigo + ' ' + p.descripcion)
+      }));
       productsLoaded = true;
+      productsLoadedAlmacen = ALMACEN_ID;
       buildProductsDatalist();
     }catch(e){
-      /* si falla, el catálogo queda vacío; se puede reintentar desde admin */
+      console.error('Error cargando productos:', e);
     }
   }
 
@@ -2563,21 +2634,61 @@
   }
 
   function onAuditProductInput(){
-    const val = document.getElementById('auditProductSearch').value;
-    const idx = val.indexOf(' - ');
-    if(idx > -1){
-      const codigo = val.slice(0, idx).trim();
-      const match = productsCache.find(p => p.codigo === codigo);
-      if(match){
-        selectedAuditProduct = match;
-        updateAuditSendBtnState();
-        return;
+    const input = document.getElementById('auditProductSearch');
+    const dd = document.getElementById('auditProductDropdown');
+    if(!input || !dd) return;
+
+    const raw = input.value.trim();
+    selectedAuditProduct = null;
+    updateAuditSendBtnState();
+
+    if(!raw){
+      dd.classList.remove('open');
+      dd.innerHTML = '';
+      return;
+    }
+
+    const terms = normalizeSearchText(raw).split(/\s+/).filter(Boolean);
+    const matches = [];
+    for(let i = 0; i < productsCache.length; i++){
+      const p = productsCache[i];
+      if(terms.every(t => p._search.includes(t))){
+        matches.push(p);
+        if(matches.length >= 30) break;
       }
     }
-    selectedAuditProduct = null;
+
+    if(matches.length === 0){
+      dd.innerHTML = '<div class="smart-empty">No se encontraron productos.</div>';
+    } else {
+      dd.innerHTML = matches.map(p => `
+        <div class="smart-item" onmousedown="selectAuditProduct('${escapeHtml(p.codigo)}')">
+          <div class="smart-item-desc">${escapeHtml(p.descripcion)}</div>
+          <div class="smart-item-code">${escapeHtml(p.codigo)}</div>
+        </div>
+      `).join('');
+    }
+    dd.classList.add('open');
+  }
+
+  function selectAuditProduct(codigo){
+    const match = productsCache.find(p => p.codigo === codigo);
+    if(!match) return;
+    selectedAuditProduct = match;
+    const input = document.getElementById('auditProductSearch');
+    const dd = document.getElementById('auditProductDropdown');
+    if(input) input.value = match.codigo + ' - ' + match.descripcion;
+    if(dd){ dd.classList.remove('open'); dd.innerHTML = ''; }
     updateAuditSendBtnState();
   }
 
+  document.addEventListener('click', (e) => {
+    const wrap = document.querySelector('.smart-search-wrap');
+    const dd = document.getElementById('auditProductDropdown');
+    if(wrap && dd && !wrap.contains(e.target)){
+      dd.classList.remove('open');
+    }
+  });
   /* ============ LOGIN ADMIN ============ */
   let currentAdmin = null; // { username, name }
 
