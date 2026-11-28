@@ -2649,11 +2649,11 @@
       return;
     }
 
-    const terms = normalizeSearchText(raw).split(/\s+/).filter(Boolean);
+    const query = normalizeSearchText(raw);
     const matches = [];
     for(let i = 0; i < productsCache.length; i++){
       const p = productsCache[i];
-      if(terms.every(t => p._search.includes(t))){
+      if(p._desc.startsWith(query) || p._code.startsWith(query)){
         matches.push(p);
         if(matches.length >= 30) break;
       }
