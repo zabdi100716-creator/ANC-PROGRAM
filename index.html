@@ -2754,6 +2754,49 @@
       dd.classList.remove('open');
     }
   });
+
+  /* ============ CONSULTA AUTOMÁTICA DE DNI (RENIEC vía /api/dni) ============ */
+  const dniLookupTimers = {};
+
+  function onDniAutoLookup(dniInputId, nameInputId){
+    const dniEl = document.getElementById(dniInputId);
+    const nameEl = document.getElementById(nameInputId);
+    if(!dniEl || !nameEl) return;
+
+    // Deja solo números y máximo 8 dígitos
+    const dni = dniEl.value.replace(/\D/g, '').slice(0, 8);
+    dniEl.value = dni;
+
+    clearTimeout(dniLookupTimers[dniInputId]);
+
+    if(dni.length < 8){
+      return;
+    }
+
+    // Espera 300ms tras escribir el 8vo dígito para consultar
+    dniLookupTimers[dniInputId] = setTimeout(async () => {
+      const prevPlaceholder = nameEl.placeholder;
+      nameEl.value = '';
+      nameEl.placeholder = 'Buscando DNI...';
+
+      try{
+        const res = await fetch('/api/dni?numero=' + encodeURIComponent(dni));
+        if(!res.ok) throw new Error('not_found');
+        const data = await res.json();
+
+        if(data && data.nombreCompleto){
+          nameEl.value = data.nombreCompleto;
+          showToast('Datos cargados correctamente ✓');
+        } else {
+          showToast('DNI incorrecto o no encontrado.', true);
+        }
+      } catch(e){
+        showToast('DNI incorrecto o no encontrado.', true);
+      } finally {
+        nameEl.placeholder = prevPlaceholder;
+      }
+    }, 300);
+  }
   /* ============ LOGIN ADMIN ============ */
   let currentAdmin = null; // { username, name }
 
