@@ -1206,7 +1206,7 @@
     <!-- Tab: DNIs despacho -->
     <div id="tabDnisDespacho" style="display:none">
       <div class="form-row">
-        <input type="text" id="newDispatcherDniInput" placeholder="DNI" inputmode="numeric">
+        <input type="text" id="newDispatcherDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDispatcherDniInput', 'newDispatcherName')">
         <input type="text" id="newDispatcherName" placeholder="Nombre completo">
       </div>
       <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedDispatcher()">+ Agregar despachador(a) autorizado</button>
@@ -1233,7 +1233,7 @@
     <!-- Tab: DNIs -->
     <div id="tabDnis">
       <div class="form-row">
-        <input type="text" id="newDniInput" placeholder="DNI" inputmode="numeric">
+        <input type="text" id="newDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDniInput', 'newDniName')">
         <input type="text" id="newDniName" placeholder="Nombre completo">
       </div>
       <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedDni()">+ Agregar DNI autorizado</button>
@@ -1260,7 +1260,7 @@
     <!-- Tab: Auditores autorizados -->
     <div id="tabAuditores" style="display:none">
       <div class="form-row">
-        <input type="text" id="newAuditorDniInput" placeholder="DNI" inputmode="numeric">
+        <input type="text" id="newAuditorDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newAuditorDniInput', 'newAuditorName')">
         <input type="text" id="newAuditorName" placeholder="Nombre completo">
       </div>
       <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedAuditor()">+ Agregar auditor autorizado</button>
@@ -1381,7 +1381,7 @@
       <p class="hint" style="margin:0 0 18px;">El Excel debe tener columnas DNI y NOMBRE (en cualquier orden, en las primeras filas).</p>
 
       <div class="form-row">
-        <input type="text" id="newPickerDniInput" placeholder="DNI" inputmode="numeric">
+        <input type="text" id="newPickerDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newPickerDniInput', 'newPickerName')">
         <input type="text" id="newPickerName" placeholder="Nombre completo">
       </div>
       <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addPicker()">+ Agregar picker</button>
@@ -1472,7 +1472,7 @@
   <div class="modal-card">
     <p class="modal-title" id="recordFormTitle">Agregar registro</p>
     <input type="text" class="modal-input" id="recordFormName" placeholder="Nombre completo" autocomplete="off">
-    <input type="text" class="modal-input" id="recordFormDni" placeholder="DNI" inputmode="numeric" autocomplete="off">
+    <input type="text" class="modal-input" id="recordFormDni" placeholder="DNI" inputmode="numeric" maxlength="8" autocomplete="off" oninput="onDniAutoLookup('recordFormDni', 'recordFormName')">
     <input type="text" class="modal-input" id="recordFormCode1" placeholder="Código 1" autocomplete="off">
     <input type="text" class="modal-input" id="recordFormCode2" placeholder="Código 2" autocomplete="off">
     <div class="modal-actions">
@@ -1486,7 +1486,7 @@
   <div class="modal-card">
     <p class="modal-title" id="dispatchRecordFormTitle">Agregar registro</p>
     <input type="text" class="modal-input" id="dispatchRecordFormName" placeholder="Nombre completo" autocomplete="off">
-    <input type="text" class="modal-input" id="dispatchRecordFormDni" placeholder="DNI" inputmode="numeric" autocomplete="off">
+    <input type="text" class="modal-input" id="dispatchRecordFormDni" placeholder="DNI" inputmode="numeric" maxlength="8" autocomplete="off" oninput="onDniAutoLookup('dispatchRecordFormDni', 'dispatchRecordFormName')">
     <input type="text" class="modal-input" id="dispatchRecordFormCode1" placeholder="Código 1" autocomplete="off">
     <input type="text" class="modal-input" id="dispatchRecordFormCode2" placeholder="Código 2" autocomplete="off">
     <div class="modal-actions">
@@ -1512,7 +1512,7 @@
   <div class="modal-card">
     <p class="modal-title" id="auditRecordFormTitle">Agregar auditoría</p>
     <input type="text" class="modal-input" id="auditRecordName" placeholder="Nombre completo" autocomplete="off">
-    <input type="text" class="modal-input" id="auditRecordDni" placeholder="DNI" inputmode="numeric" autocomplete="off">
+    <input type="text" class="modal-input" id="auditRecordDni" placeholder="DNI" inputmode="numeric" maxlength="8" autocomplete="off" oninput="onDniAutoLookup('auditRecordDni', 'auditRecordName')">
     <input type="text" class="modal-input" id="auditRecordCode1" placeholder="Cartón" autocomplete="off">
     <input type="text" class="modal-input" id="auditRecordCode2" placeholder="Pallet" autocomplete="off">
     <select id="auditRecordCase" class="modal-input" onchange="toggleAuditRecordProductFields()">
