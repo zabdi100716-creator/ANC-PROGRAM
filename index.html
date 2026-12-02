@@ -1037,6 +1037,77 @@
     background: #DBEAFE;
     color: #1D4ED8;
   }
+  /* ============ MÓDULO NO ASIGNADO ============ */
+  .na-kpi-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:10px;
+    margin-bottom:16px;
+  }
+  @media (min-width: 768px){
+    .na-kpi-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  }
+  .na-kpi{
+    background:var(--white);
+    border:1.5px solid var(--ink);
+    border-radius:12px;
+    padding:12px 14px;
+  }
+  .na-kpi-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+  }
+  .na-kpi-val{
+    font-size:22px;
+    font-weight:800;
+    color:var(--ink);
+    margin-top:4px;
+  }
+  .na-kpi.accent{ border-color:var(--teal); }
+  .na-kpi.accent .na-kpi-val{ color:var(--teal); }
+  .na-kpi.warn .na-kpi-val{ color:var(--danger); }
+
+  .na-table-wrap{
+    background:var(--white);
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    overflow-x:auto;
+    margin-bottom:16px;
+  }
+  .na-table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  .na-table th, .na-table td{
+    padding:9px 11px;
+    text-align:left;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .na-table th{
+    background:var(--paper);
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .na-table tr:last-child td{ border-bottom:none; }
+  .na-upload-box{
+    background:var(--white);
+    border:1.5px dashed var(--teal);
+    border-radius:12px;
+    padding:12px 14px;
+    margin-bottom:16px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    justify-content:space-between;
+  }
 </style>
 </head>
 <body>
@@ -1087,7 +1158,17 @@
       </span>
       <span class="role-btn-sub">Ver registros, DNIs, productos y descargar Excel</span>
     </button>
+<span class="role-btn-sub">Ver registros, DNIs, productos y descargar Excel</span>
+    </button>
 
+    <button class="role-btn" onclick="openNoAsignado()">
+      <span class="role-btn-head">
+        <svg class="role-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span class="role-btn-title">No asignado</span>
+      </span>
+      <span class="role-btn-sub">Reporte de avance, inventario, pedidos, LPNS y pendientes</span>
+    </button>
+    S
     <button type="button" class="almacen-change-link" onclick="showScreen('screenAlmacen')">Cambiar almacén</button>
   </div>
 
@@ -1597,7 +1678,157 @@
       <div id="activityLogList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
     </div>
   </div>
+<!-- PANTALLA: Módulo No Asignado -->
+  <div id="screenNoAsignado" class="screen" style="display:none;">
+    <button class="back-btn" onclick="showScreen('screenRole')">← Volver al menú</button>
+    <p class="eyebrow">Control WMS</p>
+    <h1>No asignado</h1>
+    <p class="sub">Dashboard de avance, carga de Excel y gestión de pendientes.</p>
 
+    <!-- Caja de carga Excel -->
+    <div class="na-upload-box">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1;">
+        <select id="naTipoCarga" style="padding:9px 10px; border-radius:8px; border:1.5px solid var(--line); font-size:12.5px;">
+          <option value="COMPLETO">Excel Completo (3 hojas)</option>
+          <option value="INVENTARIO">1. Inventario</option>
+          <option value="PEDIDOS">2. Data Pedidos</option>
+          <option value="LPNS">3. Data LPNS</option>
+        </select>
+        <input type="file" id="naExcelFile" accept=".xlsx,.xls" style="font-size:12px; max-width:220px;">
+      </div>
+      <button class="btn-small" id="naBtnUpload" onclick="naSubirExcel()">Cargar Excel</button>
+    </div>
+
+    <!-- Pestañas de submódulos -->
+    <div class="tabs">
+      <button class="tab-btn active" id="naTabBtn-avance" onclick="naSwitchTab('avance')">Reporte de Avance</button>
+      <button class="tab-btn" id="naTabBtn-inventario" onclick="naSwitchTab('inventario')">1. Inventario</button>
+      <button class="tab-btn" id="naTabBtn-pedidos" onclick="naSwitchTab('pedidos')">2. Data Pedidos</button>
+      <button class="tab-btn" id="naTabBtn-lpns" onclick="naSwitchTab('lpns')">3. Data LPNS</button>
+      <button class="tab-btn" id="naTabBtn-cancelar" onclick="naSwitchTab('cancelar')">Pedido por Cancelar</button>
+      <button class="tab-btn" id="naTabBtn-trabajar" onclick="naSwitchTab('trabajar')">Trabajar</button>
+    </div>
+
+    <!-- 0. Dashboard: Reporte de Avance -->
+    <div id="naPanel-avance" class="na-panel">
+      <div class="na-kpi-grid">
+        <div class="na-kpi accent">
+          <div class="na-kpi-label">Un. Asignadas</div>
+          <div class="na-kpi-val" id="naKpiUnAsig">0</div>
+        </div>
+        <div class="na-kpi warn">
+          <div class="na-kpi-label">Un. No Asig.</div>
+          <div class="na-kpi-val" id="naKpiUnNoAsig">0</div>
+        </div>
+        <div class="na-kpi accent">
+          <div class="na-kpi-label">Bultos Asig.</div>
+          <div class="na-kpi-val" id="naKpiBulAsig">0.00</div>
+        </div>
+        <div class="na-kpi warn">
+          <div class="na-kpi-label">Bultos No Asig.</div>
+          <div class="na-kpi-val" id="naKpiBulNoAsig">0.00</div>
+        </div>
+      </div>
+
+      <p class="section-title">Resumen por Fecha de Orden</p>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaAvance">
+          <thead>
+            <tr>
+              <th>Fecha Orden</th>
+              <th>Suma Un. Asig</th>
+              <th>Suma Un. No Asig</th>
+              <th>Suma Bultos Asig</th>
+              <th>Suma Bultos No Asig</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 1. Inventario -->
+    <div id="naPanel-inventario" class="na-panel" style="display:none;">
+      <div class="filter-row">
+        <input type="text" id="naSearchInv" placeholder="Buscar por código o descripción..." oninput="naRenderTablaSimple('inventario')">
+      </div>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaInv">
+          <thead><tr><th>Código</th><th>Descripción</th><th>Act Dispon</th><th>Cajas Dispon</th><th>Tot Invent</th><th>Total SKU</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2. Data Pedidos -->
+    <div id="naPanel-pedidos" class="na-panel" style="display:none;">
+      <div class="filter-row">
+        <input type="text" id="naSearchPed" placeholder="Buscar por orden, producto, tienda o ubicación..." oninput="naRenderTablaSimple('pedidos')">
+      </div>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaPed">
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Nro Orden</th><th>Producto</th><th>Descripción</th>
+              <th>Tienda</th><th>Bultos No Asig</th><th>Detalle</th><th>Stock</th><th>Cod Alt2</th><th>Ubicaciones</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Data LPNS -->
+    <div id="naPanel-lpns" class="na-panel" style="display:none;">
+      <div class="filter-row">
+        <input type="text" id="naSearchLpns" placeholder="Buscar por ubicación, LPN o producto..." oninput="naRenderTablaSimple('lpns')">
+      </div>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaLpns">
+          <thead><tr><th>Ubicación</th><th>LPN - Caja</th><th>Estado</th><th>Producto</th><th>Descripción</th><th>Bultos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. Pedido por Cancelar -->
+    <div id="naPanel-cancelar" class="na-panel" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <p class="section-title" style="margin:0;">Fraccionados (Es decimal)</p>
+        <button class="btn-outline" onclick="naExportarCancelar()">Descargar Excel</button>
+      </div>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaCancelarDec">
+          <thead><tr><th>Cod Alt2</th><th>Producto</th><th>Descripción</th><th>Bultos No Asig</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p class="section-title">Sin Stock</p>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaCancelarStock">
+          <thead><tr><th>Cod Alt2</th><th>Producto</th><th>Descripción</th><th>Bultos No Asig</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. Trabajar -->
+    <div id="naPanel-trabajar" class="na-panel" style="display:none;">
+      <div class="filter-row">
+        <select id="naFiltroPasillo" onchange="naRenderTrabajar()">
+          <option value="TODOS">Todos los pasillos (Mass-)</option>
+        </select>
+        <button class="btn-outline" onclick="naExportarTrabajar()">Descargar Excel</button>
+      </div>
+      <div class="na-table-wrap">
+        <table class="na-table" id="naTablaTrabajar">
+          <thead><tr><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -4734,7 +4965,323 @@
     const d = new Date(iso);
     return d.toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
   }
+/* ============ MÓDULO NO ASIGNADO (SUPABASE + EXCEL) ============ */
+  let naCache = { pedidos: [], inventario: [], lpns: [] };
+  let naTabActual = 'avance';
 
+  function openNoAsignado(){
+    showScreen('screenNoAsignado');
+    naCargarDatos();
+  }
+
+  function naSwitchTab(tab){
+    naTabActual = tab;
+    document.querySelectorAll('#screenNoAsignado .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('naTabBtn-' + tab).classList.add('active');
+    document.querySelectorAll('#screenNoAsignado .na-panel').forEach(p => p.style.display = 'none');
+    document.getElementById('naPanel-' + tab).style.display = 'block';
+
+    if(tab === 'avance') naRenderAvance();
+    else if(tab === 'inventario') naRenderTablaSimple('inventario');
+    else if(tab === 'pedidos') naRenderTablaSimple('pedidos');
+    else if(tab === 'lpns') naRenderTablaSimple('lpns');
+    else if(tab === 'cancelar') naRenderCancelar();
+    else if(tab === 'trabajar') naRenderTrabajar();
+  }
+
+  async function naFetchAll(tableOrView, filterFn){
+    let all = [], from = 0, step = 1000;
+    while(true){
+      let q = sb.from(tableOrView).select('*').range(from, from + step - 1);
+      if(filterFn) q = filterFn(q);
+      const { data, error } = await q;
+      if(error) throw error;
+      if(!data || !data.length) break;
+      all = all.concat(data);
+      if(data.length < step) break;
+      from += step;
+    }
+    return all;
+  }
+
+  async function naCargarDatos(){
+    try{
+      showToast('Cargando datos de No Asignado...');
+      naCache.pedidos = await naFetchAll('vw_na_pedidos_enriquecidos');
+
+      const { data: cargas } = await sb.from('na_cargas').select('id, tipo_modulo').eq('activo', true);
+      const idInv = cargas?.find(c => c.tipo_modulo === 'INVENTARIO')?.id;
+      const idLpn = cargas?.find(c => c.tipo_modulo === 'LPNS')?.id;
+
+      naCache.inventario = idInv ? await naFetchAll('na_inventario', q => q.eq('carga_id', idInv)) : [];
+      naCache.lpns = idLpn ? await naFetchAll('na_lpns', q => q.eq('carga_id', idLpn)) : [];
+
+      naPoblarPasillos();
+      naSwitchTab(naTabActual);
+    }catch(e){
+      console.error(e);
+      showToast('Error cargando No Asignado: ' + e.message, true);
+    }
+  }
+
+  function naRenderAvance(){
+    const porFecha = {};
+    let tUnAsig = 0, tUnNo = 0, tBulAsig = 0, tBulNo = 0;
+
+    naCache.pedidos.forEach(r => {
+      const f = r.fecha_orden || 'Sin fecha';
+      if(!porFecha[f]) porFecha[f] = { ua:0, un:0, ba:0, bn:0 };
+      const ua = Number(r.un_asig)||0, un = Number(r.un_no_asignadas)||0;
+      const ba = Number(r.bultos_asig)||0, bn = Number(r.bultos_no_asig)||0;
+      porFecha[f].ua += ua; porFecha[f].un += un;
+      porFecha[f].ba += ba; porFecha[f].bn += bn;
+      tUnAsig += ua; tUnNo += un; tBulAsig += ba; tBulNo += bn;
+    });
+
+    document.getElementById('naKpiUnAsig').textContent = tUnAsig.toLocaleString('es-PE');
+    document.getElementById('naKpiUnNoAsig').textContent = tUnNo.toLocaleString('es-PE');
+    document.getElementById('naKpiBulAsig').textContent = tBulAsig.toFixed(2);
+    document.getElementById('naKpiBulNoAsig').textContent = tBulNo.toFixed(2);
+
+    const tbody = document.querySelector('#naTablaAvance tbody');
+    const fechas = Object.keys(porFecha).sort();
+    if(!fechas.length){
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sube un Excel para ver el reporte.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = fechas.map(f => {
+      const d = porFecha[f];
+      return `<tr>
+        <td><strong>${escapeHtml(f)}</strong></td>
+        <td>${d.ua.toLocaleString('es-PE')}</td>
+        <td>${d.un.toLocaleString('es-PE')}</td>
+        <td>${d.ba.toFixed(2)}</td>
+        <td>${d.bn.toFixed(2)}</td>
+      </tr>`;
+    }).join('') + `<tr style="background:var(--paper); font-weight:800;">
+      <td>Total general</td>
+      <td>${tUnAsig.toLocaleString('es-PE')}</td>
+      <td>${tUnNo.toLocaleString('es-PE')}</td>
+      <td>${tBulAsig.toFixed(2)}</td>
+      <td>${tBulNo.toFixed(2)}</td>
+    </tr>`;
+  }
+
+  function naRenderTablaSimple(tipo){
+    if(tipo === 'inventario'){
+      const q = (document.getElementById('naSearchInv').value || '').toLowerCase();
+      const rows = naCache.inventario.filter(r => !q || String(r.codigo).toLowerCase().includes(q) || String(r.descrip_artic).toLowerCase().includes(q)).slice(0, 200);
+      document.querySelector('#naTablaInv tbody').innerHTML = rows.length ? rows.map(r => `<tr>
+        <td>${escapeHtml(r.codigo)}</td><td>${escapeHtml(r.descrip_artic)}</td>
+        <td>${r.act_dispon}</td><td>${r.cajas_dispon}</td><td><strong>${r.tot_invent}</strong></td><td>${r.total_sku}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="empty-state">Sin registros.</td></tr>';
+    } else if(tipo === 'pedidos'){
+      const q = (document.getElementById('naSearchPed').value || '').toLowerCase();
+      const rows = naCache.pedidos.filter(r => !q || `${r.nro_orden} ${r.producto} ${r.descripcion} ${r.tienda} ${r.ubicaciones}`.toLowerCase().includes(q)).slice(0, 200);
+      document.querySelector('#naTablaPed tbody').innerHTML = rows.length ? rows.map(r => `<tr>
+        <td>${escapeHtml(r.fecha_orden)}</td><td>${escapeHtml(r.nro_orden)}</td><td>${escapeHtml(r.producto)}</td>
+        <td>${escapeHtml(r.descripcion)}</td><td>${escapeHtml(r.tienda)}</td><td>${Number(r.bultos_no_asig).toFixed(2)}</td>
+        <td><span class="badge ${r.detalle==='Es entero'?'badge-active':'badge-inactive'}">${escapeHtml(r.detalle)}</span></td>
+        <td>${escapeHtml(r.stock)}</td><td>${escapeHtml(r.cod_alt2)}</td><td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
+      </tr>`).join('') : '<tr><td colspan="10" class="empty-state">Sin registros.</td></tr>';
+    } else if(tipo === 'lpns'){
+      const q = (document.getElementById('naSearchLpns').value || '').toLowerCase();
+      const rows = naCache.lpns.filter(r => !q || `${r.ubicacion} ${r.lpn_caja} ${r.producto} ${r.descripcion}`.toLowerCase().includes(q)).slice(0, 200);
+      document.querySelector('#naTablaLpns tbody').innerHTML = rows.length ? rows.map(r => `<tr>
+        <td><strong>${escapeHtml(r.ubicacion)}</strong></td><td>${escapeHtml(r.lpn_caja)}</td><td>${escapeHtml(r.estado)}</td>
+        <td>${escapeHtml(r.producto)}</td><td>${escapeHtml(r.descripcion)}</td><td>${r.bultos}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="empty-state">Sin registros.</td></tr>';
+    }
+  }
+
+  function naAgruparCancelar(filtroFn){
+    const map = {};
+    naCache.pedidos.filter(filtroFn).forEach(r => {
+      const k = `${r.cod_alt2}|${r.producto}`;
+      if(!map[k]) map[k] = { cod_alt2: r.cod_alt2, producto: r.producto, descripcion: r.descripcion, bultos: 0 };
+      map[k].bultos += Number(r.bultos_no_asig) || 0;
+    });
+    return Object.values(map).sort((a,b) => b.bultos - a.bultos);
+  }
+
+  function naRenderCancelar(){
+    const dec = naAgruparCancelar(r => r.detalle === 'Es decimal');
+    const sin = naAgruparCancelar(r => Number(r.stock_num) === 0);
+
+    const draw = (rows) => rows.length
+      ? rows.map(r => `<tr><td>${escapeHtml(r.cod_alt2)}</td><td>${escapeHtml(r.producto)}</td><td>${escapeHtml(r.descripcion)}</td><td><strong>${r.bultos.toFixed(2)}</strong></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty-state">Sin registros en este corte.</td></tr>';
+
+    document.querySelector('#naTablaCancelarDec tbody').innerHTML = draw(dec);
+    document.querySelector('#naTablaCancelarStock tbody').innerHTML = draw(sin);
+  }
+
+  function naPoblarPasillos(){
+    const pasillos = [...new Set(naCache.pedidos.filter(r => r.pasillo && r.pasillo.startsWith('Mass-')).map(r => r.pasillo))].sort();
+    const sel = document.getElementById('naFiltroPasillo');
+    sel.innerHTML = '<option value="TODOS">Todos los pasillos (Mass-)</option>' +
+      pasillos.map(p => `<option value="${p}">${p}</option>`).join('');
+  }
+
+  function naGetTrabajarRows(){
+    const pasillo = document.getElementById('naFiltroPasillo').value;
+    const map = {};
+    naCache.pedidos.filter(r =>
+      r.detalle === 'Es entero' &&
+      Number(r.stock_num) > 0 &&
+      r.ubicaciones !== 'DROPS' &&
+      (pasillo === 'TODOS' || r.pasillo === pasillo)
+    ).forEach(r => {
+      const k = `${r.ubicaciones}|${r.producto}`;
+      if(!map[k]) map[k] = { ubicaciones: r.ubicaciones, producto: r.producto, descripcion: r.descripcion, bultos: 0 };
+      map[k].bultos += Number(r.bultos_no_asig) || 0;
+    });
+    return Object.values(map).sort((a,b) => a.ubicaciones.localeCompare(b.ubicaciones));
+  }
+
+  function naRenderTrabajar(){
+    const rows = naGetTrabajarRows();
+    const total = rows.reduce((s,r) => s + r.bultos, 0);
+    const tbody = document.querySelector('#naTablaTrabajar tbody');
+    if(!rows.length){
+      tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No hay bultos enteros para trabajar en este filtro.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
+      <td>${escapeHtml(r.producto)}</td>
+      <td>${escapeHtml(r.descripcion)}</td>
+      <td><strong>${r.bultos}</strong></td>
+    </tr>`).join('') + `<tr style="background:var(--paper); font-weight:800;"><td colspan="3">Total bultos</td><td>${total}</td></tr>`;
+  }
+
+  function naExportarTrabajar(){
+    const rows = naGetTrabajarRows();
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Trabajar');
+    XLSX.writeFile(wb, 'no-asignado-trabajar.xlsx');
+  }
+
+  function naExportarCancelar(){
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => r.detalle === 'Es decimal')), 'Decimales');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => Number(r.stock_num) === 0)), 'Sin_Stock');
+    XLSX.writeFile(wb, 'no-asignado-cancelar.xlsx');
+  }
+
+  function naNormRow(obj){
+    const out = {};
+    Object.keys(obj).forEach(k => { out[k.trim()] = obj[k]; });
+    return out;
+  }
+
+  function naExcelDate(val){
+    if(!val) return null;
+    if(val instanceof Date) return val.toISOString().slice(0,10);
+    if(typeof val === 'number'){
+      const d = XLSX.SSF.parse_date_code(val);
+      return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+    }
+    return String(val).slice(0,10);
+  }
+
+  async function naInsertarModulo(tipoModulo, nombreArchivo, rows, tabla, mapper){
+    if(!rows.length) return 0;
+    await sb.from('na_cargas').update({ activo: false }).eq('tipo_modulo', tipoModulo).eq('activo', true);
+    const { data: carga, error: errC } = await sb.from('na_cargas')
+      .insert({ tipo_modulo: tipoModulo, nombre_archivo: nombreArchivo, total_registros: rows.length, activo: true })
+      .select('id').single();
+    if(errC) throw errC;
+
+    const payload = rows.map(r => ({ carga_id: carga.id, ...mapper(naNormRow(r)) }));
+    const chunk = 500;
+    for(let i = 0; i < payload.length; i += chunk){
+      const { error } = await sb.from(tabla).insert(payload.slice(i, i + chunk));
+      if(error) throw error;
+    }
+    return payload.length;
+  }
+
+  async function naSubirExcel(){
+    const fileInput = document.getElementById('naExcelFile');
+    const tipo = document.getElementById('naTipoCarga').value;
+    if(!fileInput.files.length){ showToast('Selecciona un archivo Excel primero.', true); return; }
+
+    const file = fileInput.files[0];
+    const btn = document.getElementById('naBtnUpload');
+    btn.disabled = true; btn.textContent = 'Subiendo...';
+
+    try{
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+      const getSheet = (match) => {
+        const name = wb.SheetNames.find(n => n.toLowerCase().includes(match));
+        return name ? XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '', raw: true }) : [];
+      };
+
+      let total = 0;
+      if(tipo === 'COMPLETO' || tipo === 'INVENTARIO'){
+        const rows = tipo === 'COMPLETO' ? getSheet('inventario') : XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:'', raw:true });
+        total += await naInsertarModulo('INVENTARIO', file.name, rows, 'na_inventario', r => ({
+          sucursal: String(r['Sucurs']||'').trim(),
+          cod_compania: String(r['Cod Compania']||'').trim(),
+          codigo: String(r['Codigo']||'').trim(),
+          estilo: String(r['Estilo']||'').trim(),
+          descrip_artic: String(r['Descrip Artíc'] || r['Descrip ArtÃ­c'] || '').trim(),
+          act_dispon: Number(r['Act Dispon'])||0,
+          cajas_dispon: Number(r['Cajas Dispon'])||0,
+          tot_dispon: Number(r['Tot Dispon'])||0,
+          tot_invent: Number(r['Tot Invent'])||0,
+          total_sku: Number(r['Total SKU'])||0
+        }));
+      }
+      if(tipo === 'COMPLETO' || tipo === 'PEDIDOS'){
+        const rows = tipo === 'COMPLETO' ? getSheet('pedidos') : XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:'', raw:true });
+        total += await naInsertarModulo('PEDIDOS', file.name, rows, 'na_pedidos', r => ({
+          sucursal: String(r['Sucursal']||'').trim(),
+          nom_sucursal: String(r['Nom Sucursal']||'').trim(),
+          nro_orden: String(r['Nro Orden']||'').trim(),
+          estado: String(r['Estado']||'').trim(),
+          cod_alternat: String(r['Cod Alternat']||'').trim(),
+          producto: String(r['Producto']||'').trim(),
+          descripcion: String(r['Descripcion']||'').trim(),
+          fecha_orden: naExcelDate(r['Fecha Orden']),
+          tienda: String(r['Tienda']||'').trim(),
+          un_asig: Number(r['Un Asig'])||0,
+          un_no_asignadas: Number(r['Un No asignadas'])||0,
+          uxb: Number(r['Uxb'])||0,
+          bultos_asig: Number(r['Bultos Asig'])||0,
+          bultos_no_asig: Number(r['Bultos No Asig'])||0
+        }));
+      }
+      if(tipo === 'COMPLETO' || tipo === 'LPNS'){
+        const rows = tipo === 'COMPLETO' ? getSheet('lpn') : XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:'', raw:true });
+        total += await naInsertarModulo('LPNS', file.name, rows, 'na_lpns', r => ({
+          sucursal: String(r['Sucur.']||'').trim(),
+          ubicacion: String(r['Ubicación']||'').trim(),
+          lpn_caja: String(r['Lpn - Caja']||'').trim(),
+          estado: String(r['Estado']||'').trim(),
+          producto: String(r['Producto']||'').trim(),
+          producto_alt: String(r['Producto Alt']||'').trim(),
+          descripcion: String(r['Descripción']||'').trim(),
+          un_act: Number(r['Un Act'])||0,
+          uxb: Number(r['Uxb'])||0,
+          bultos: Number(r['Bultos'])||0,
+          considerar: String(r['Considerar']||'').trim()
+        }));
+      }
+
+      showToast(`Excel cargado correctamente ✓ (${total} registros)`);
+      fileInput.value = '';
+      await naCargarDatos();
+    }catch(e){
+      console.error(e);
+      showToast('Error al subir Excel: ' + e.message, true);
+    }finally{
+      btn.disabled = false; btn.textContent = 'Cargar Excel';
+    }
+  }
   /* ============ INICIO ============ */
   showScreen('screenRole');
 </script>
