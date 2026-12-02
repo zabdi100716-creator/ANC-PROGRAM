@@ -17,6 +17,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   :root{
     --paper:#F3F7FC;
@@ -1760,9 +1762,12 @@
     </div>
 
     <!-- 2. Data Pedidos -->
-    <div id="naPanel-pedidos" class="na-panel" style="display:none;">
-      <div class="filter-row">
-        <input type="text" id="naSearchPed" placeholder="Buscar por orden, producto, tienda o ubicación..." oninput="naRenderTablaSimple('pedidos')">
+  <div class="filter-row">
+        <select id="naFiltroPasilloPed" onchange="naRenderTablaSimple('pedidos')">
+          <option value="TODOS">Todos los pasillos</option>
+        </select>
+        <input type="text" id="naSearchPed" placeholder="Buscar por orden, producto o tienda..." oninput="naRenderTablaSimple('pedidos')">
+        <button class="btn-small" onclick="naExportarPedidosPDF()">Exportar PDF</button>
       </div>
       <div class="na-table-wrap">
         <table class="na-table" id="naTablaPed">
@@ -5075,14 +5080,13 @@
         <td>${r.act_dispon}</td><td>${r.cajas_dispon}</td><td><strong>${r.tot_invent}</strong></td><td>${r.total_sku}</td>
       </tr>`).join('') : '<tr><td colspan="6" class="empty-state">Sin registros.</td></tr>';
     } else if(tipo === 'pedidos'){
-      const q = (document.getElementById('naSearchPed').value || '').toLowerCase();
-      const rows = naCache.pedidos.filter(r => !q || `${r.nro_orden} ${r.producto} ${r.descripcion} ${r.tienda} ${r.ubicaciones}`.toLowerCase().includes(q)).slice(0, 200);
+      const rows = naGetPedidosFiltrados().slice(0, 200);
       document.querySelector('#naTablaPed tbody').innerHTML = rows.length ? rows.map(r => `<tr>
         <td>${escapeHtml(r.fecha_orden)}</td><td>${escapeHtml(r.nro_orden)}</td><td>${escapeHtml(r.producto)}</td>
         <td>${escapeHtml(r.descripcion)}</td><td>${escapeHtml(r.tienda)}</td><td>${Number(r.bultos_no_asig).toFixed(2)}</td>
         <td><span class="badge ${r.detalle==='Es entero'?'badge-active':'badge-inactive'}">${escapeHtml(r.detalle)}</span></td>
         <td>${escapeHtml(r.stock)}</td><td>${escapeHtml(r.cod_alt2)}</td><td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
-      </tr>`).join('') : '<tr><td colspan="10" class="empty-state">Sin registros.</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="10" class="empty-state">Sin registros para este pasillo.</td></tr>';
     } else if(tipo === 'lpns'){
       const q = (document.getElementById('naSearchLpns').value || '').toLowerCase();
       const rows = naCache.lpns.filter(r => !q || `${r.ubicacion} ${r.lpn_caja} ${r.producto} ${r.descripcion}`.toLowerCase().includes(q)).slice(0, 200);
@@ -5115,11 +5119,29 @@
     document.querySelector('#naTablaCancelarStock tbody').innerHTML = draw(sin);
   }
 
+ function naExtraerPasillo(r){
+    if(r.pasillo) return r.pasillo;
+    const u = String(r.ubicaciones || '').trim();
+    if(!u || u === 'DROPS') return 'DROPS';
+    const partes = u.split('-');
+    return partes.length >= 2 ? `${partes[0]}-${partes[1]}` : u;
+  }
+
   function naPoblarPasillos(){
-    const pasillos = [...new Set(naCache.pedidos.filter(r => r.pasillo && r.pasillo.startsWith('Mass-')).map(r => r.pasillo))].sort();
-    const sel = document.getElementById('naFiltroPasillo');
-    sel.innerHTML = '<option value="TODOS">Todos los pasillos (Mass-)</option>' +
-      pasillos.map(p => `<option value="${p}">${p}</option>`).join('');
+    const todosPasillos = [...new Set(naCache.pedidos.map(naExtraerPasillo))].sort();
+
+    const selTrab = document.getElementById('naFiltroPasillo');
+    if(selTrab){
+      const soloFisicos = todosPasillos.filter(p => p !== 'DROPS');
+      selTrab.innerHTML = '<option value="TODOS">Todos los pasillos</option>' +
+        soloFisicos.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    }
+
+    const selPed = document.getElementById('naFiltroPasilloPed');
+    if(selPed){
+      selPed.innerHTML = '<option value="TODOS">Todos los pasillos</option>' +
+        todosPasillos.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    }
   }
 
   function naGetTrabajarRows(){
@@ -5168,7 +5190,60 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => Number(r.stock_num) === 0)), 'Sin_Stock');
     XLSX.writeFile(wb, 'no-asignado-cancelar.xlsx');
   }
+function naGetPedidosFiltrados(){
+    const pasillo = document.getElementById('naFiltroPasilloPed')?.value || 'TODOS';
+    const q = (document.getElementById('naSearchPed')?.value || '').toLowerCase();
 
+    return naCache.pedidos.filter(r => {
+      const pRow = naExtraerPasillo(r);
+      const matchPasillo = (pasillo === 'TODOS' || pRow === pasillo);
+      const matchTexto = !q || `${r.nro_orden} ${r.producto} ${r.descripcion} ${r.tienda} ${r.ubicaciones}`.toLowerCase().includes(q);
+      return matchPasillo && matchTexto;
+    });
+  }
+
+  function naExportarPedidosPDF(){
+    const rows = naGetPedidosFiltrados();
+    if(!rows.length){
+      showToast('No hay pedidos para exportar con ese filtro.', true);
+      return;
+    }
+
+    const pasillo = document.getElementById('naFiltroPasilloPed').value;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+    const fechaHoy = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos_no_asig) || 0), 0);
+
+    doc.setFontSize(14);
+    doc.text(`Data Pedidos - No Asignado (Pasillo: ${pasillo})`, 14, 14);
+    doc.setFontSize(9);
+    doc.text(`Generado: ${fechaHoy}   |   Registros: ${rows.length}   |   Total Bultos No Asig: ${totalBultos.toFixed(2)}`, 14, 20);
+
+    doc.autoTable({
+      startY: 24,
+      styles: { fontSize: 7.5, cellPadding: 2 },
+      headStyles: { fillColor: [29, 78, 216] },
+      head: [['Fecha', 'Nro Orden', 'Producto', 'Descripción', 'Tienda', 'Bultos No Asig', 'Detalle', 'Stock', 'Cod Alt2', 'Ubicación']],
+      body: rows.map(r => [
+        r.fecha_orden || '',
+        r.nro_orden || '',
+        r.producto || '',
+        r.descripcion || '',
+        r.tienda || '',
+        Number(r.bultos_no_asig || 0).toFixed(2),
+        r.detalle || '',
+        r.stock || '',
+        r.cod_alt2 || '',
+        r.ubicaciones || ''
+      ])
+    });
+
+    const nombreArchivo = `data-pedidos-${pasillo.toLowerCase().replace(/[^a-z0-9-]/g,'')}.pdf`;
+    doc.save(nombreArchivo);
+    showToast(`PDF descargado ✓ (${rows.length} registros)`);
+  }
   function naNormRow(obj){
     const out = {};
     Object.keys(obj).forEach(k => { out[k.trim()] = obj[k]; });
