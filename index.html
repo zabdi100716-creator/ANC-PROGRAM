@@ -5285,7 +5285,7 @@
     document.querySelector('#naTablaTrabajar tbody').innerHTML = rows.length ? rows.map(r => {
       const sem = naGetSemaforo(r.fecha_orden, maxFecha);
       return `<tr class="${sem.rowClass}">
-        <td><span class="na-sem-dot ${sem.dotClass}"></span><strong>${escapeHtml(r.fecha_orden)}</strong></td>
+        <td>${sem.dotClass ? `<span class="na-sem-dot ${sem.dotClass}"></span>` : ''}<strong>${escapeHtml(r.fecha_orden)}</strong></td>
         <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
         <td>${escapeHtml(r.producto)}</td>
         <td>${escapeHtml(r.descripcion)}</td>
@@ -5314,17 +5314,19 @@
   }
 
   function naGetSemaforo(fechaStr, maxFechaStr){
-    if(!fechaStr || !maxFechaStr) return { nivel: 'verde', rowClass: '', dotClass: 'na-sem-verde', pdfBg: null };
+    if(!fechaStr || !maxFechaStr){
+      return { nivel: 'normal', label: '', rowClass: '', dotClass: '', pdfBg: null, isBold: false };
+    }
     const f1 = new Date(fechaStr + 'T00:00:00');
     const fMax = new Date(maxFechaStr + 'T00:00:00');
     const diffDias = Math.round((fMax - f1) / (1000 * 60 * 60 * 24));
 
     if(diffDias >= 2){
-      return { nivel: 'rojo', rowClass: 'na-row-rojo', dotClass: 'na-sem-rojo', pdfBg: [254, 226, 226] };
+      return { nivel: 'critico', label: 'CRÍTICO', rowClass: 'na-row-rojo', dotClass: 'na-sem-rojo', pdfBg: [195, 195, 195], isBold: true };
     } else if(diffDias === 1){
-      return { nivel: 'amarillo', rowClass: 'na-row-amarillo', dotClass: 'na-sem-amarillo', pdfBg: [254, 243, 199] };
+      return { nivel: 'medio', label: 'MEDIO', rowClass: 'na-row-amarillo', dotClass: 'na-sem-amarillo', pdfBg: [238, 238, 238], isBold: false };
     }
-    return { nivel: 'verde', rowClass: 'na-row-verde', dotClass: 'na-sem-verde', pdfBg: [220, 252, 231] };
+    return { nivel: 'normal', label: '', rowClass: '', dotClass: '', pdfBg: null, isBold: false };
   }
 
   function naRenderResumenPasillos(){
@@ -5388,30 +5390,57 @@ function naGetPedidosFiltrados(){
     const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos) || 0), 0);
     const maxFecha = naGetMaxFechaPedidos();
 
+    // Encabezado
     doc.setFontSize(14);
     doc.text(`Hoja de Trabajo - No Asignado (Pasillo: ${pasillo})`, 14, 14);
     doc.setFontSize(9);
     doc.text(`Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos.toFixed(2)}`, 14, 20);
 
+    // Leyenda para impresión en Blanco y Negro
+    doc.setFontSize(8);
+    doc.setDrawColor(120);
+
+    // Cuadro Crítico
+    doc.setFillColor(195, 195, 195);
+    doc.rect(14, 23.5, 5, 3.5, 'FD');
+    doc.setFont(undefined, 'bold');
+    doc.text('CRÍTICO (2+ días)', 21, 26.3);
+
+    // Cuadro Medio
+    doc.setFillColor(238, 238, 238);
+    doc.rect(55, 23.5, 5, 3.5, 'FD');
+    doc.setFont(undefined, 'normal');
+    doc.text('MEDIO (1 día anterior)', 62, 26.3);
+
+    // Cuadro Normal
+    doc.setFillColor(255, 255, 255);
+    doc.rect(100, 23.5, 5, 3.5, 'FD');
+    doc.text('Sin sombreado: Reciente', 107, 26.3);
+
     doc.autoTable({
-      startY: 24,
-      styles: { fontSize: 8.5, cellPadding: 2.5 },
-      headStyles: { fillColor: [29, 78, 216] },
+      startY: 30,
+      styles: { fontSize: 8, cellPadding: 2.2, textColor: [20, 20, 20] },
+      headStyles: { fillColor: [40, 40, 40], textColor: [255, 255, 255] },
       didParseCell: function(data){
         if(data.section === 'body'){
           const row = rows[data.row.index];
           const sem = naGetSemaforo(row?.fecha_orden, maxFecha);
           if(sem.pdfBg) data.cell.styles.fillColor = sem.pdfBg;
+          if(sem.isBold) data.cell.styles.fontStyle = 'bold';
         }
       },
-      head: [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
-      body: rows.map(r => [
-        r.fecha_orden || '',
-        r.ubicaciones || '',
-        r.producto || '',
-        r.descripcion || '',
-        Number(r.bultos || 0).toFixed(2)
-      ])
+      head: [['Prioridad', 'Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
+      body: rows.map(r => {
+        const sem = naGetSemaforo(r.fecha_orden, maxFecha);
+        return [
+          sem.label || '-',
+          r.fecha_orden || '',
+          r.ubicaciones || '',
+          r.producto || '',
+          r.descripcion || '',
+          Number(r.bultos || 0).toFixed(2)
+        ];
+      })
     });
 
     if(naPdfBlobUrl) URL.revokeObjectURL(naPdfBlobUrl);
