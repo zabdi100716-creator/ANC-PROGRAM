@@ -5325,7 +5325,7 @@ function naGetPedidosFiltrados(){
   let naPdfBlobUrl = null;
   let naPdfTotalFilas = 0;
 
-  function naExportarPedidosPDF(){
+ function naExportarPedidosPDF(){
     const rows = naGetPedidosFiltrados();
     if(!rows.length){
       showToast('No hay pedidos para exportar con ese filtro.', true);
@@ -5344,11 +5344,8 @@ function naGetPedidosFiltrados(){
     doc.setFontSize(9);
     doc.text(`Generado: ${fechaHoy}   |   Registros: ${rows.length}   |   Total Bultos No Asig: ${totalBultos.toFixed(2)}`, 14, 20);
 
-    doc.autoTable({
-      startY: 24,
-      styles: { fontSize: 7.5, cellPadding: 2 },
-      headStyles: { fillColor: [29, 78, 216] },
-      const maxFecha = naGetMaxFechaPedidos();
+    const maxFecha = naGetMaxFechaPedidos();
+
     doc.autoTable({
       startY: 24,
       styles: { fontSize: 7.5, cellPadding: 2 },
