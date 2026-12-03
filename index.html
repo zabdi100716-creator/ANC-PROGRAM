@@ -5348,7 +5348,7 @@ function naGetPedidosFiltrados(){
 
   async function naInsertarModulo(tipoModulo, nombreArchivo, rows, tabla, mapper){
     if(!rows.length) return 0;
-    await sb.from('na_cargas').update({ activo: false }).eq('tipo_modulo', tipoModulo).eq('activo', true);
+    await sb.from('na_cargas').delete().eq('tipo_modulo', tipoModulo);
     const { data: carga, error: errC } = await sb.from('na_cargas')
       .insert({ tipo_modulo: tipoModulo, nombre_archivo: nombreArchivo, total_registros: rows.length, activo: true })
       .select('id').single();
