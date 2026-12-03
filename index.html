@@ -5295,16 +5295,12 @@ function naGetPedidosFiltrados(){
     }
     naPdfDocActual = null;
   }
-    const nombreArchivo = `data-pedidos-${pasillo.toLowerCase().replace(/[^a-z0-9-]/g,'')}.pdf`;
-    doc.save(nombreArchivo);
-    showToast(`PDF descargado ✓ (${rows.length} registros)`);
-  }
+
   function naNormRow(obj){
     const out = {};
     Object.keys(obj).forEach(k => { out[k.trim()] = obj[k]; });
     return out;
   }
-
   function naExcelDate(val){
     if(!val) return null;
     if(val instanceof Date) return val.toISOString().slice(0,10);
