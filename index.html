@@ -1929,7 +1929,26 @@
     </div>
   </div>
 </div>
+<!-- Modal: Previsualización de PDF (Data Pedidos) -->
+<div class="modal-backdrop" id="naPdfPreviewModal">
+  <div class="modal-card" style="max-width:920px; width:95%; padding:18px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <p class="modal-title" id="naPdfModalTitle" style="margin:0;">Previsualización de PDF</p>
+      <button class="btn-outline" onclick="naCerrarPreviewPDF()" style="padding:6px 11px;">✕</button>
+    </div>
 
+    <p id="naPdfModalSub" style="font-size:12.5px; color:var(--ink-soft); margin:0 0 12px;"></p>
+
+    <div style="border:1.5px solid var(--line); border-radius:10px; overflow:hidden; background:#525659; height:65vh; margin-bottom:14px;">
+      <iframe id="naPdfIframe" style="width:100%; height:100%; border:none;"></iframe>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="naCerrarPreviewPDF()">Cancelar</button>
+      <button class="send-btn" onclick="naConfirmarDescargaPDF()">Confirmar y descargar PDF</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -5204,6 +5223,11 @@ function naGetPedidosFiltrados(){
     });
   }
 
+ let naPdfDocActual = null;
+  let naPdfNombreActual = '';
+  let naPdfBlobUrl = null;
+  let naPdfTotalFilas = 0;
+
   function naExportarPedidosPDF(){
     const rows = naGetPedidosFiltrados();
     if(!rows.length){
@@ -5211,6 +5235,66 @@ function naGetPedidosFiltrados(){
       return;
     }
 
+    const pasillo = document.getElementById('naFiltroPasilloPed').value;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+    const fechaHoy = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos_no_asig) || 0), 0);
+
+    doc.setFontSize(14);
+    doc.text(`Data Pedidos - No Asignado (Pasillo: ${pasillo})`, 14, 14);
+    doc.setFontSize(9);
+    doc.text(`Generado: ${fechaHoy}   |   Registros: ${rows.length}   |   Total Bultos No Asig: ${totalBultos.toFixed(2)}`, 14, 20);
+
+    doc.autoTable({
+      startY: 24,
+      styles: { fontSize: 7.5, cellPadding: 2 },
+      headStyles: { fillColor: [29, 78, 216] },
+      head: [['Fecha', 'Nro Orden', 'Producto', 'Descripción', 'Tienda', 'Bultos No Asig', 'Detalle', 'Stock', 'Cod Alt2', 'Ubicación']],
+      body: rows.map(r => [
+        r.fecha_orden || '',
+        r.nro_orden || '',
+        r.producto || '',
+        r.descripcion || '',
+        r.tienda || '',
+        Number(r.bultos_no_asig || 0).toFixed(2),
+        r.detalle || '',
+        r.stock || '',
+        r.cod_alt2 || '',
+        r.ubicaciones || ''
+      ])
+    });
+
+    // Guardamos el PDF en memoria y lo mostramos en el visor antes de descargar
+    if(naPdfBlobUrl) URL.revokeObjectURL(naPdfBlobUrl);
+    naPdfDocActual = doc;
+    naPdfTotalFilas = rows.length;
+    naPdfNombreActual = `data-pedidos-${pasillo.toLowerCase().replace(/[^a-z0-9-]/g,'')}.pdf`;
+    naPdfBlobUrl = URL.createObjectURL(doc.output('blob'));
+
+    document.getElementById('naPdfModalTitle').textContent = `Previsualización PDF — Pasillo: ${pasillo}`;
+    document.getElementById('naPdfModalSub').textContent = `${rows.length} registros • Total Bultos No Asig: ${totalBultos.toFixed(2)}`;
+    document.getElementById('naPdfIframe').src = naPdfBlobUrl;
+    document.getElementById('naPdfPreviewModal').classList.add('open');
+  }
+
+  function naConfirmarDescargaPDF(){
+    if(!naPdfDocActual) return;
+    naPdfDocActual.save(naPdfNombreActual);
+    showToast(`PDF descargado ✓ (${naPdfTotalFilas} registros)`);
+    naCerrarPreviewPDF();
+  }
+
+  function naCerrarPreviewPDF(){
+    document.getElementById('naPdfPreviewModal').classList.remove('open');
+    document.getElementById('naPdfIframe').src = '';
+    if(naPdfBlobUrl){
+      URL.revokeObjectURL(naPdfBlobUrl);
+      naPdfBlobUrl = null;
+    }
+    naPdfDocActual = null;
+  }
     const pasillo = document.getElementById('naFiltroPasilloPed').value;
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
