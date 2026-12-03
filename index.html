@@ -1761,8 +1761,7 @@
       </div>
     </div>
 
-    <!-- 2. Data Pedidos -->
-  <!-- 2. Data Pedidos -->
+    <!-- 2. Data Pedidos (ÚNICO con filtro de pasillo + Exportar PDF) -->
     <div id="naPanel-pedidos" class="na-panel" style="display:none;">
       <div class="filter-row">
         <select id="naFiltroPasilloPed" onchange="naRenderTablaSimple('pedidos')">
@@ -1823,7 +1822,7 @@
     <div id="naPanel-trabajar" class="na-panel" style="display:none;">
       <div class="filter-row">
         <select id="naFiltroPasillo" onchange="naRenderTrabajar()">
-          <option value="TODOS">Todos los pasillos (Mass-)</option>
+          <option value="TODOS">Todos los pasillos</option>
         </select>
         <button class="btn-outline" onclick="naExportarTrabajar()">Descargar Excel</button>
       </div>
@@ -1835,6 +1834,7 @@
       </div>
     </div>
   </div>
+
 </div>
 
 <div class="overlay" id="overlay">
@@ -4984,7 +4984,7 @@
     naTabActual = tab;
     document.querySelectorAll('#screenNoAsignado .tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('naTabBtn-' + tab).classList.add('active');
-    document.querySelectorAll('#screenNoAsignado .na-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.na-panel').forEach(p => p.style.display = 'none');
     document.getElementById('naPanel-' + tab).style.display = 'block';
 
     if(tab === 'avance') naRenderAvance();
