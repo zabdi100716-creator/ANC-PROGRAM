@@ -1110,6 +1110,43 @@
     align-items:center;
     justify-content:space-between;
   }
+  /* Semaforización por antigüedad en Data Pedidos */
+  .na-row-rojo td { background: #FEE2E2 !important; color: #991B1B; }
+  .na-row-amarillo td { background: #FEF3C7 !important; color: #92400E; }
+  .na-row-verde td { background: #DCFCE7 !important; color: #166534; }
+
+  .na-sem-dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px;
+  }
+  .na-sem-rojo { background: #DC2626; }
+  .na-sem-amarillo { background: #D97706; }
+  .na-sem-verde { background: #16A34A; }
+
+  /* Tarjetas de total de bultos por pasillo */
+  .na-pasillo-grid {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+  }
+  .na-pasillo-card {
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    min-width: 115px;
+    transition: border-color .15s, background .15s;
+  }
+  .na-pasillo-card:hover { border-color: var(--teal); }
+  .na-pasillo-card.active { border-color: var(--teal); background: #EFF6FF; }
+  .na-pasillo-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700; color: var(--ink-soft);
+  }
+  .na-pasillo-val {
+    font-size: 17px; font-weight: 800; color: var(--ink); margin-top: 2px;
+  }
+  .na-pasillo-sub {
+    font-size: 10.5px; color: var(--ink-soft);
+  }
 </style>
 </head>
 <body>
@@ -1763,6 +1800,8 @@
 
     <!-- 2. Data Pedidos (ÚNICO con filtro de pasillo + Exportar PDF) -->
     <div id="naPanel-pedidos" class="na-panel" style="display:none;">
+      <p class="section-title" style="margin-top:0;">Total de Bultos por Pasillo (clic para filtrar)</p>
+      <div id="naResumenPasillos" class="na-pasillo-grid"></div>
       <div class="filter-row">
         <select id="naFiltroPasilloPed" onchange="naRenderTablaSimple('pedidos')">
           <option value="TODOS">Todos los pasillos</option>
@@ -5100,14 +5139,24 @@
         <td>${escapeHtml(r.codigo)}</td><td>${escapeHtml(r.descrip_artic)}</td>
         <td>${r.act_dispon}</td><td>${r.cajas_dispon}</td><td><strong>${r.tot_invent}</strong></td><td>${r.total_sku}</td>
       </tr>`).join('') : '<tr><td colspan="6" class="empty-state">Sin registros.</td></tr>';
-    } else if(tipo === 'pedidos'){
-      const rows = naGetPedidosFiltrados().slice(0, 200);
-      document.querySelector('#naTablaPed tbody').innerHTML = rows.length ? rows.map(r => `<tr>
-        <td>${escapeHtml(r.fecha_orden)}</td><td>${escapeHtml(r.nro_orden)}</td><td>${escapeHtml(r.producto)}</td>
-        <td>${escapeHtml(r.descripcion)}</td><td>${escapeHtml(r.tienda)}</td><td>${Number(r.bultos_no_asig).toFixed(2)}</td>
-        <td><span class="badge ${r.detalle==='Es entero'?'badge-active':'badge-inactive'}">${escapeHtml(r.detalle)}</span></td>
-        <td>${escapeHtml(r.stock)}</td><td>${escapeHtml(r.cod_alt2)}</td><td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
-      </tr>`).join('') : '<tr><td colspan="10" class="empty-state">Sin registros para este pasillo.</td></tr>';
+   } else if(tipo === 'pedidos'){
+      naRenderResumenPasillos();
+      const maxFecha = naGetMaxFechaPedidos();
+      const rows = naGetPedidosFiltrados()
+        .sort((a, b) => String(a.fecha_orden || '').localeCompare(String(b.fecha_orden || '')))
+        .slice(0, 200);
+
+      document.querySelector('#naTablaPed tbody').innerHTML = rows.length ? rows.map(r => {
+        const sem = naGetSemaforo(r.fecha_orden, maxFecha);
+        return `<tr class="${sem.rowClass}">
+          <td><span class="na-sem-dot ${sem.dotClass}"></span><strong>${escapeHtml(r.fecha_orden)}</strong></td>
+          <td>${escapeHtml(r.nro_orden)}</td><td>${escapeHtml(r.producto)}</td>
+          <td>${escapeHtml(r.descripcion)}</td><td>${escapeHtml(r.tienda)}</td>
+          <td><strong>${Number(r.bultos_no_asig).toFixed(2)}</strong></td>
+          <td><span class="badge ${r.detalle==='Es entero'?'badge-active':'badge-inactive'}">${escapeHtml(r.detalle)}</span></td>
+          <td>${escapeHtml(r.stock)}</td><td>${escapeHtml(r.cod_alt2)}</td><td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="10" class="empty-state">Sin registros para este pasillo.</td></tr>';
     } else if(tipo === 'lpns'){
       const q = (document.getElementById('naSearchLpns').value || '').toLowerCase();
       const rows = naCache.lpns.filter(r => !q || `${r.ubicacion} ${r.lpn_caja} ${r.producto} ${r.descripcion}`.toLowerCase().includes(q)).slice(0, 200);
@@ -5211,6 +5260,54 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => Number(r.stock_num) === 0)), 'Sin_Stock');
     XLSX.writeFile(wb, 'no-asignado-cancelar.xlsx');
   }
+  function naGetMaxFechaPedidos(){
+    const fechas = naCache.pedidos.map(r => r.fecha_orden).filter(Boolean).sort();
+    return fechas.length ? fechas[fechas.length - 1] : null;
+  }
+
+  function naGetSemaforo(fechaStr, maxFechaStr){
+    if(!fechaStr || !maxFechaStr) return { nivel: 'verde', rowClass: '', dotClass: 'na-sem-verde', pdfBg: null };
+    const f1 = new Date(fechaStr + 'T00:00:00');
+    const fMax = new Date(maxFechaStr + 'T00:00:00');
+    const diffDias = Math.round((fMax - f1) / (1000 * 60 * 60 * 24));
+
+    if(diffDias >= 2){
+      return { nivel: 'rojo', rowClass: 'na-row-rojo', dotClass: 'na-sem-rojo', pdfBg: [254, 226, 226] };
+    } else if(diffDias === 1){
+      return { nivel: 'amarillo', rowClass: 'na-row-amarillo', dotClass: 'na-sem-amarillo', pdfBg: [254, 243, 199] };
+    }
+    return { nivel: 'verde', rowClass: 'na-row-verde', dotClass: 'na-sem-verde', pdfBg: [220, 252, 231] };
+  }
+
+  function naRenderResumenPasillos(){
+    const cont = document.getElementById('naResumenPasillos');
+    if(!cont) return;
+    const pasilloActivo = document.getElementById('naFiltroPasilloPed')?.value || 'TODOS';
+    const map = {};
+
+    naCache.pedidos.forEach(r => {
+      const p = naExtraerPasillo(r);
+      if(!map[p]) map[p] = { pasillo: p, bultos: 0, pedidos: 0 };
+      map[p].bultos += Number(r.bultos_no_asig) || 0;
+      map[p].pedidos += 1;
+    });
+
+    // Ordenado de mayor a menor cantidad de bultos para saber cuál trabajar primero
+    const lista = Object.values(map).sort((a, b) => b.bultos - a.bultos);
+    if(!lista.length){
+      cont.innerHTML = '';
+      return;
+    }
+
+    cont.innerHTML = lista.map(item => `
+      <div class="na-pasillo-card ${pasilloActivo === item.pasillo ? 'active' : ''}"
+           onclick="document.getElementById('naFiltroPasilloPed').value='${escapeHtml(item.pasillo)}'; naRenderTablaSimple('pedidos');">
+        <div class="na-pasillo-name">${escapeHtml(item.pasillo)}</div>
+        <div class="na-pasillo-val">${item.bultos.toFixed(2)} <span style="font-size:11px;font-weight:600;">bultos</span></div>
+        <div class="na-pasillo-sub">${item.pedidos} líneas</div>
+      </div>
+    `).join('');
+  }
 function naGetPedidosFiltrados(){
     const pasillo = document.getElementById('naFiltroPasilloPed')?.value || 'TODOS';
     const q = (document.getElementById('naSearchPed')?.value || '').toLowerCase();
@@ -5251,6 +5348,18 @@ function naGetPedidosFiltrados(){
       startY: 24,
       styles: { fontSize: 7.5, cellPadding: 2 },
       headStyles: { fillColor: [29, 78, 216] },
+      const maxFecha = naGetMaxFechaPedidos();
+    doc.autoTable({
+      startY: 24,
+      styles: { fontSize: 7.5, cellPadding: 2 },
+      headStyles: { fillColor: [29, 78, 216] },
+      didParseCell: function(data){
+        if(data.section === 'body'){
+          const row = rows[data.row.index];
+          const sem = naGetSemaforo(row?.fecha_orden, maxFecha);
+          if(sem.pdfBg) data.cell.styles.fillColor = sem.pdfBg;
+        }
+      },
       head: [['Fecha', 'Nro Orden', 'Producto', 'Descripción', 'Tienda', 'Bultos No Asig', 'Detalle', 'Stock', 'Cod Alt2', 'Ubicación']],
       body: rows.map(r => [
         r.fecha_orden || '',
