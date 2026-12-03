@@ -533,40 +533,6 @@
     color:var(--ink-soft);
   }
 
-  /* Producción en vivo del auditor (solo CD Sur) */
-  .prod-badge{
-    flex-shrink:0;
-    min-width:96px;
-    text-align:center;
-    background:var(--teal);
-    border-radius:12px;
-    padding:8px 12px;
-    margin-left:14px;
-    transition:transform .18s ease;
-  }
-  .prod-badge.bump{transform:scale(1.08);}
-  .prod-badge-top{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:9.5px;
-    letter-spacing:.09em;
-    text-transform:uppercase;
-    color:rgba(255,255,255,.8);
-  }
-  .prod-badge-num{
-    font-family:'Archivo',sans-serif;
-    font-weight:800;
-    font-size:26px;
-    line-height:1.05;
-    color:var(--white);
-    font-variant-numeric:tabular-nums;
-  }
-  .prod-badge-sub{
-    font-family:'Inter',sans-serif;
-    font-size:10.5px;
-    color:rgba(255,255,255,.88);
-    line-height:1.25;
-  }
-
   /* Pestañas admin */
   .tabs{
     display:flex;
@@ -1607,19 +1573,6 @@
       <div id="auditoriasList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
     </div>
 
-    <!-- Tab: Producción por día (solo CD Sur / 985) -->
-    <div id="tabProduccion" style="display:none">
-      <div class="form-row">
-        <input type="date" id="prodFechaInput" onchange="loadProduccionDia()">
-        <select id="prodTurnoFilter" onchange="loadProduccionDia()">
-          <option value="todos">Todos los turnos</option>
-          <option value="dia">Turno día</option>
-          <option value="tarde">Turno tarde</option>
-        </select>
-      </div>
-      <p class="hint" style="margin:0 0 16px;">Producción de auditoría por persona para el día elegido. Se cuenta un par cartón+pallet como una auditoría.</p>
-      <div id="produccionList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
-    </div>
 
     <!-- Tab: Restricciones de escaneo (auditoría) -->
     <div id="tabRestricciones" style="display:none">
@@ -2000,8 +1953,6 @@
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   /* ============ ALMACÉN (multi-sede) ============ */
-  // Sede con funciones extra: campo "Bultos" y contador de producción en vivo.
-  const ALMACEN_SUR_ID = '985';
 
   // Agrega aquí cada nuevo almacén: id, nombre, sede/distrito y qué roles tiene activos.
   // roles válidos: 'despacho', 'fileo', 'auditoria', 'admin' (admin siempre disponible).
@@ -2011,12 +1962,6 @@
       nombre: 'CD Mass 2',
       sede: 'Huachipa',
       roles: ['despacho', 'fileo', 'auditoria', 'admin']
-    },
-    {
-      id: '985',
-      nombre: 'CD Sur',
-      sede: 'Villa El Salvador',
-      roles: ['auditoria', 'admin']
     }
   ];
 
