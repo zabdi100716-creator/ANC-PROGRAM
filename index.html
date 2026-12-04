@@ -5118,15 +5118,34 @@
   }
 
   function naRenderCancelar(){
-    const dec = naAgruparCancelar(r => r.detalle === 'Es decimal');
-    const sin = naAgruparCancelar(r => Number(r.stock_num) === 0);
+    const agrupar = (lista) => {
+      const map = {};
+      lista.forEach(r => {
+        const b = Number(r.bultos_no_asig) || 0;
+        if(b <= 0) return;
+        const k = `${r.cod_alt2 || ''}|${r.producto || ''}`;
+        if(!map[k]){
+          map[k] = {
+            cod_alt2: r.cod_alt2 || '',
+            producto: r.producto || '',
+            descripcion: r.descripcion || '',
+            bultos: 0
+          };
+        }
+        map[k].bultos += b;
+      });
+      return Object.values(map).filter(x => x.bultos > 0);
+    };
+
+    const dec = agrupar(naCache.pedidos.filter(r => r.detalle === 'Es decimal'));
+    const sinStock = agrupar(naCache.pedidos.filter(r => r.detalle === 'Es entero' && Number(r.stock_num) <= 0));
 
     const draw = (rows) => rows.length
       ? rows.map(r => `<tr><td>${escapeHtml(r.cod_alt2)}</td><td>${escapeHtml(r.producto)}</td><td>${escapeHtml(r.descripcion)}</td><td><strong>${r.bultos.toFixed(2)}</strong></td></tr>`).join('')
       : '<tr><td colspan="4" class="empty-state">Sin registros en este corte.</td></tr>';
 
     document.querySelector('#naTablaCancelarDec tbody').innerHTML = draw(dec);
-    document.querySelector('#naTablaCancelarStock tbody').innerHTML = draw(sin);
+    document.querySelector('#naTablaCancelarStock tbody').innerHTML = draw(sinStock);
   }
 
  function naExtraerPasillo(r){
