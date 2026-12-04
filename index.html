@@ -5186,10 +5186,9 @@
       map[k].bultos += Number(r.bultos_no_asig) || 0;
     });
 
-    // Ordenado primero por fecha más antigua (prioridad) y luego por ubicación
+    // Ordenado estrictamente por UBICACIÓN (orden natural)
     return Object.values(map).sort((a, b) =>
-      String(a.fecha_orden || '').localeCompare(String(b.fecha_orden || '')) ||
-      a.ubicaciones.localeCompare(b.ubicaciones)
+      String(a.ubicaciones || '').localeCompare(String(b.ubicaciones || ''), undefined, { numeric: true, sensitivity: 'base' })
     );
   }
 
@@ -5260,18 +5259,20 @@
 
   function naGetSemaforo(fechaStr, maxFechaStr){
     if(!fechaStr || !maxFechaStr){
-      return { nivel: 'normal', rowClass: '', dotClass: '', pdfBg: null };
+      return { nivel: 'normal', rowClass: '', dotClass: '', pdfBg: null, isBold: false };
     }
     const f1 = new Date(fechaStr + 'T00:00:00');
     const fMax = new Date(maxFechaStr + 'T00:00:00');
     const diffDias = Math.round((fMax - f1) / (1000 * 60 * 60 * 24));
 
     if(diffDias >= 2){
-      return { nivel: 'rojo', rowClass: 'na-row-rojo', dotClass: 'na-sem-rojo', pdfBg: [254, 226, 226] };
+      // Crítico: rojo más fuerte (en B/N sale gris oscuro) + negrita
+      return { nivel: 'rojo', rowClass: 'na-row-rojo', dotClass: 'na-sem-rojo', pdfBg: [239, 130, 130], isBold: true };
     } else if(diffDias === 1){
-      return { nivel: 'amarillo', rowClass: 'na-row-amarillo', dotClass: 'na-sem-amarillo', pdfBg: [254, 243, 199] };
+      // Medio: amarillo intenso (en B/N sale gris medio visible)
+      return { nivel: 'amarillo', rowClass: 'na-row-amarillo', dotClass: 'na-sem-amarillo', pdfBg: [252, 211, 77], isBold: false };
     }
-    return { nivel: 'normal', rowClass: '', dotClass: '', pdfBg: null };
+    return { nivel: 'normal', rowClass: '', dotClass: '', pdfBg: null, isBold: false };
   }
 
   function naRenderResumenPasillos(){
@@ -5342,13 +5343,15 @@ function naGetPedidosFiltrados(){
 
     doc.autoTable({
       startY: 24,
-      styles: { fontSize: 8.5, cellPadding: 2.5 },
-      headStyles: { fillColor: [29, 78, 216] },
+      theme: 'grid',
+      styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [15, 15, 15], lineColor: [180, 180, 180], lineWidth: 0.2 },
+      headStyles: { fillColor: [29, 78, 216], textColor: [255, 255, 255] },
       didParseCell: function(data){
         if(data.section === 'body'){
           const row = rows[data.row.index];
           const sem = naGetSemaforo(row?.fecha_orden, maxFecha);
           if(sem.pdfBg) data.cell.styles.fillColor = sem.pdfBg;
+          if(sem.isBold) data.cell.styles.fontStyle = 'bold';
         }
       },
       head: [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
