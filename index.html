@@ -5110,35 +5110,27 @@
   function naAgruparCancelar(filtroFn){
     const map = {};
     naCache.pedidos.filter(filtroFn).forEach(r => {
-      const k = `${r.cod_alt2}|${r.producto}`;
-      if(!map[k]) map[k] = { cod_alt2: r.cod_alt2, producto: r.producto, descripcion: r.descripcion, bultos: 0 };
-      map[k].bultos += Number(r.bultos_no_asig) || 0;
+      const b = Number(r.bultos_no_asig) || 0;
+      if(b <= 0) return;
+      const k = `${r.cod_alt2 || ''}|${r.producto || ''}`;
+      if(!map[k]){
+        map[k] = {
+          cod_alt2: r.cod_alt2 || '',
+          producto: r.producto || '',
+          descripcion: r.descripcion || '',
+          bultos: 0
+        };
+      }
+      map[k].bultos += b;
     });
-    return Object.values(map).sort((a,b) => b.bultos - a.bultos);
+    return Object.values(map)
+      .filter(x => x.bultos > 0 && Number(x.bultos.toFixed(2)) > 0)
+      .sort((a,b) => b.bultos - a.bultos);
   }
 
   function naRenderCancelar(){
-    const agrupar = (lista) => {
-      const map = {};
-      lista.forEach(r => {
-        const b = Number(r.bultos_no_asig) || 0;
-        if(b <= 0) return;
-        const k = `${r.cod_alt2 || ''}|${r.producto || ''}`;
-        if(!map[k]){
-          map[k] = {
-            cod_alt2: r.cod_alt2 || '',
-            producto: r.producto || '',
-            descripcion: r.descripcion || '',
-            bultos: 0
-          };
-        }
-        map[k].bultos += b;
-      });
-      return Object.values(map).filter(x => x.bultos > 0);
-    };
-
-    const dec = agrupar(naCache.pedidos.filter(r => r.detalle === 'Es decimal'));
-    const sinStock = agrupar(naCache.pedidos.filter(r => r.detalle === 'Es entero' && Number(r.stock_num) <= 0));
+    const dec = naAgruparCancelar(r => r.detalle === 'Es decimal');
+    const sinStock = naAgruparCancelar(r => r.detalle === 'Es entero' && Number(r.stock_num) <= 0);
 
     const draw = (rows) => rows.length
       ? rows.map(r => `<tr><td>${escapeHtml(r.cod_alt2)}</td><td>${escapeHtml(r.producto)}</td><td>${escapeHtml(r.descripcion)}</td><td><strong>${r.bultos.toFixed(2)}</strong></td></tr>`).join('')
@@ -5161,7 +5153,7 @@
 
     const selTrab = document.getElementById('naFiltroPasillo');
     if(selTrab){
-      const soloFisicos = todosPasillos.filter(p => p !== 'DROPS');
+      const soloFisicos = [...new Set(naGetTrabajarBase().map(naExtraerPasillo))].filter(p => p !== 'DROPS').sort();
       selTrab.innerHTML = '<option value="TODOS">Todos los pasillos</option>' +
         soloFisicos.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
     }
@@ -5177,7 +5169,8 @@
     return naCache.pedidos.filter(r =>
       r.detalle === 'Es entero' &&
       Number(r.stock_num) > 0 &&
-      r.ubicaciones !== 'DROPS'
+      r.ubicaciones !== 'DROPS' &&
+      (Number(r.bultos_no_asig) || 0) > 0
     );
   }
 
@@ -5188,6 +5181,8 @@
       const pRow = naExtraerPasillo(r);
       return (pasillo === 'TODOS' || pRow === pasillo);
     }).forEach(r => {
+      const b = Number(r.bultos_no_asig) || 0;
+      if(b <= 0) return;
       const k = `${r.ubicaciones}|${r.producto}`;
       if(!map[k]){
         map[k] = {
@@ -5202,13 +5197,15 @@
       if(r.fecha_orden && (!map[k].fecha_orden || r.fecha_orden < map[k].fecha_orden)){
         map[k].fecha_orden = r.fecha_orden;
       }
-      map[k].bultos += Number(r.bultos_no_asig) || 0;
+      map[k].bultos += b;
     });
 
-    // Ordenado estrictamente por UBICACIÓN (orden natural)
-    return Object.values(map).sort((a, b) =>
-      String(a.ubicaciones || '').localeCompare(String(b.ubicaciones || ''), undefined, { numeric: true, sensitivity: 'base' })
-    );
+    // Excluye registros en 0 y ordena estrictamente por UBICACIÓN (orden natural)
+    return Object.values(map)
+      .filter(x => x.bultos > 0 && Number(x.bultos.toFixed(2)) > 0)
+      .sort((a, b) =>
+        String(a.ubicaciones || '').localeCompare(String(b.ubicaciones || ''), undefined, { numeric: true, sensitivity: 'base' })
+      );
   }
 
   function naRenderResumenPasillosTrabajar(){
@@ -5218,13 +5215,17 @@
     const map = {};
 
     naGetTrabajarBase().forEach(r => {
+      const b = Number(r.bultos_no_asig) || 0;
+      if(b <= 0) return;
       const p = naExtraerPasillo(r);
       if(!map[p]) map[p] = { pasillo: p, bultos: 0, lineas: 0 };
-      map[p].bultos += Number(r.bultos_no_asig) || 0;
+      map[p].bultos += b;
       map[p].lineas += 1;
     });
 
-    const lista = Object.values(map).sort((a, b) => b.bultos - a.bultos);
+    const lista = Object.values(map)
+      .filter(item => item.bultos > 0 && Number(item.bultos.toFixed(2)) > 0)
+      .sort((a, b) => b.bultos - a.bultos);
     if(!lista.length){
       cont.innerHTML = '';
       return;
@@ -5268,7 +5269,7 @@
   function naExportarCancelar(){
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => r.detalle === 'Es decimal')), 'Decimales');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => Number(r.stock_num) === 0)), 'Sin_Stock');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(naAgruparCancelar(r => r.detalle === 'Es entero' && Number(r.stock_num) <= 0)), 'Sin_Stock');
     XLSX.writeFile(wb, 'no-asignado-cancelar.xlsx');
   }
   function naGetMaxFechaPedidos(){
