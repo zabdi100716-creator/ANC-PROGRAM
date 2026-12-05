@@ -1113,6 +1113,18 @@
   .na-pasillo-sub {
     font-size: 10.5px; color: var(--ink-soft);
   }
+  .na-drop-card {
+    border-style: dashed;
+    min-width: 155px;
+  }
+  .na-drop-card .na-pasillo-name {
+    color: var(--teal);
+  }
+  .na-drop-card.active {
+    border-style: solid;
+    border-color: var(--teal);
+    background: #EFF6FF;
+  }
 </style>
 </head>
 <body>
@@ -1810,6 +1822,9 @@
       <p class="section-title" style="margin-top:0;">Total de Bultos por Pasillo </p>
       <div id="naResumenPasillos" class="na-pasillo-grid"></div>
 
+      <p class="section-title" style="margin-top:14px;">Ubicaciones DROP (SKUs con Bultos No Asignados)</p>
+      <div id="naResumenDrops" class="na-pasillo-grid"></div>
+
       <div class="filter-row">
         <select id="naFiltroPasillo" onchange="naRenderTrabajar()">
           <option value="TODOS">Todos los pasillos</option>
@@ -1819,7 +1834,7 @@
       </div>
       <div class="na-table-wrap">
         <table class="na-table" id="naTablaTrabajar">
-          <thead>
+          <thead id="naTablaTrabajarHead">
             <tr>
               <th>Fecha</th><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos</th>
             </tr>
@@ -5020,7 +5035,7 @@
       showToast('Cargando datos de No Asignado...');
       naCache.pedidos = await naFetchAll('vw_na_pedidos_enriquecidos');
 
-      const { data: cargas } = await sb.from('na_cargas').select('id, tipo_modulo').eq('activo', true);
+      const { data: cargas } = await sb.from('na_cargas').select('id, tipo_modulo').eq('activo', true).order('id', { ascending: false });
       const idInv = cargas?.find(c => c.tipo_modulo === 'INVENTARIO')?.id;
       const idLpn = cargas?.find(c => c.tipo_modulo === 'LPNS')?.id;
 
@@ -5148,14 +5163,139 @@
     return partes.length >= 2 ? `${partes[0]}-${partes[1]}` : u;
   }
 
+  const NA_DROP_GRUPOS = [
+    { key: 'DROP MONOSKU', match: u => u.startsWith('DROP-BF-MONSKU') || u === 'DROP MONOSKU' },
+    { key: 'DROP MULTISKUS', match: u => u.startsWith('DROP-BF-MLTSK') || u === 'DROP MULTISKUS' || u === 'DROP MULTISKU' },
+    { key: 'DROP ALM EXTERNO', match: u => u.startsWith('DROP-ALM-EXTERNO') || u === 'DROP ALM EXTERNO' }
+  ];
+
+  function naClasificarDropLpn(ubicacion){
+    const u = String(ubicacion || '').trim().toUpperCase();
+    if(!u) return null;
+    const found = NA_DROP_GRUPOS.find(g => g.match(u));
+    return found ? found.key : null;
+  }
+
+  function naEsFiltroDrop(valor){
+    return NA_DROP_GRUPOS.some(g => g.key === valor);
+  }
+
+  function naSeleccionarFiltroTrabajar(valor){
+    const sel = document.getElementById('naFiltroPasillo');
+    if(!sel) return;
+    sel.value = (sel.value === valor) ? 'TODOS' : valor;
+    naRenderTrabajar();
+  }
+
+  function naGetSkusPendientesMap(){
+    const byProd = new Map();
+    const byAlt = new Map();
+
+    (naCache.pedidos || []).forEach(r => {
+      const b = Number(r.bultos_no_asig) || 0;
+      if(b <= 0) return;
+      const prod = String(r.producto || '').trim();
+      if(!prod) return;
+
+      if(!byProd.has(prod)){
+        byProd.set(prod, {
+          producto: prod,
+          cod_alt2: String(r.cod_alt2 || '').trim(),
+          descripcion: r.descripcion || '',
+          fecha_orden: r.fecha_orden || '',
+          bultos_no_asig: 0
+        });
+      }
+      const item = byProd.get(prod);
+      if(r.fecha_orden && (!item.fecha_orden || r.fecha_orden < item.fecha_orden)){
+        item.fecha_orden = r.fecha_orden;
+      }
+      if(!item.descripcion && r.descripcion) item.descripcion = r.descripcion;
+      item.bultos_no_asig += b;
+
+      const alt = String(r.cod_alt2 || '').trim();
+      if(alt && !byAlt.has(alt)) byAlt.set(alt, prod);
+    });
+
+    // Descarta acumulados que redondeen a 0.00
+    for(const [k, v] of byProd.entries()){
+      if(!(v.bultos_no_asig > 0 && Number(v.bultos_no_asig.toFixed(2)) > 0)){
+        byProd.delete(k);
+      }
+    }
+
+    return { byProd, byAlt };
+  }
+
+  function naGetDropTrabajarRows(dropKey){
+    const { byProd, byAlt } = naGetSkusPendientesMap();
+    const map = {};
+
+    (naCache.lpns || []).forEach(l => {
+      const grupo = naClasificarDropLpn(l.ubicacion);
+      if(!grupo) return;
+      if(dropKey && grupo !== dropKey) return;
+
+      const bDrop = Number(l.bultos) || 0;
+      if(bDrop <= 0) return;
+
+      const prodLpn = String(l.producto || '').trim();
+      const altLpn = String(l.producto_alt || '').trim();
+      const skuInfo = byProd.get(prodLpn) || (altLpn && byAlt.has(altLpn) ? byProd.get(byAlt.get(altLpn)) : null);
+      if(!skuInfo) return;
+
+      const k = `${grupo}|${skuInfo.producto}`;
+      if(!map[k]){
+        map[k] = {
+          es_drop: true,
+          drop_grupo: grupo,
+          fecha_orden: skuInfo.fecha_orden || '',
+          ubicaciones_set: new Set(),
+          producto: skuInfo.producto,
+          descripcion: skuInfo.descripcion || l.descripcion || '',
+          bultos: skuInfo.bultos_no_asig,
+          bultos_drop: 0,
+          lpns_set: new Set()
+        };
+      }
+      const uRaw = String(l.ubicacion || '').trim();
+      if(uRaw) map[k].ubicaciones_set.add(uRaw);
+      const lpnCode = String(l.lpn_caja || '').trim();
+      if(lpnCode) map[k].lpns_set.add(lpnCode);
+      map[k].bultos_drop += bDrop;
+    });
+
+    return Object.values(map)
+      .filter(x => x.bultos > 0 && Number(x.bultos.toFixed(2)) > 0 && x.bultos_drop > 0 && Number(x.bultos_drop.toFixed(2)) > 0)
+      .map(x => ({
+        es_drop: true,
+        drop_grupo: x.drop_grupo,
+        fecha_orden: x.fecha_orden,
+        ubicaciones: [...x.ubicaciones_set].join(', ') || x.drop_grupo,
+        producto: x.producto,
+        descripcion: x.descripcion,
+        bultos: x.bultos,
+        bultos_drop: x.bultos_drop,
+        cant_lpns: x.lpns_set.size,
+        lpns: [...x.lpns_set]
+      }))
+      .sort((a, b) => (b.bultos - a.bultos) || String(a.producto).localeCompare(String(b.producto), undefined, { numeric: true }));
+  }
+
   function naPoblarPasillos(){
     const todosPasillos = [...new Set(naCache.pedidos.map(naExtraerPasillo))].sort();
 
     const selTrab = document.getElementById('naFiltroPasillo');
     if(selTrab){
+      const valorPrevio = selTrab.value || 'TODOS';
       const soloFisicos = [...new Set(naGetTrabajarBase().map(naExtraerPasillo))].filter(p => p !== 'DROPS').sort();
+      const opcionesDrop = NA_DROP_GRUPOS.map(g => `<option value="${escapeHtml(g.key)}">${escapeHtml(g.key)}</option>`).join('');
       selTrab.innerHTML = '<option value="TODOS">Todos los pasillos</option>' +
-        soloFisicos.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        soloFisicos.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('') +
+        (opcionesDrop ? `<optgroup label="Ubicaciones DROP">${opcionesDrop}</optgroup>` : '');
+      if([...selTrab.options].some(o => o.value === valorPrevio)){
+        selTrab.value = valorPrevio;
+      }
     }
 
     const selPed = document.getElementById('naFiltroPasilloPed');
@@ -5176,6 +5316,10 @@
 
   function naGetTrabajarRows(){
     const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+    if(naEsFiltroDrop(pasillo)){
+      return naGetDropTrabajarRows(pasillo);
+    }
+
     const map = {};
     naGetTrabajarBase().filter(r => {
       const pRow = naExtraerPasillo(r);
@@ -5210,60 +5354,116 @@
 
   function naRenderResumenPasillosTrabajar(){
     const cont = document.getElementById('naResumenPasillos');
-    if(!cont) return;
+    const contDrops = document.getElementById('naResumenDrops');
     const pasilloActivo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
-    const map = {};
 
-    naGetTrabajarBase().forEach(r => {
-      const b = Number(r.bultos_no_asig) || 0;
-      if(b <= 0) return;
-      const p = naExtraerPasillo(r);
-      if(!map[p]) map[p] = { pasillo: p, bultos: 0, lineas: 0 };
-      map[p].bultos += b;
-      map[p].lineas += 1;
-    });
+    if(cont){
+      const map = {};
+      naGetTrabajarBase().forEach(r => {
+        const b = Number(r.bultos_no_asig) || 0;
+        if(b <= 0) return;
+        const p = naExtraerPasillo(r);
+        if(!map[p]) map[p] = { pasillo: p, bultos: 0, lineas: 0 };
+        map[p].bultos += b;
+        map[p].lineas += 1;
+      });
 
-    const lista = Object.values(map)
-      .filter(item => item.bultos > 0 && Number(item.bultos.toFixed(2)) > 0)
-      .sort((a, b) => b.bultos - a.bultos);
-    if(!lista.length){
-      cont.innerHTML = '';
-      return;
+      const lista = Object.values(map)
+        .filter(item => item.bultos > 0 && Number(item.bultos.toFixed(2)) > 0)
+        .sort((a, b) => b.bultos - a.bultos);
+
+      cont.innerHTML = lista.length ? lista.map(item => `
+        <div class="na-pasillo-card ${pasilloActivo === item.pasillo ? 'active' : ''}"
+             onclick="naSeleccionarFiltroTrabajar('${escapeHtml(item.pasillo)}')">
+          <div class="na-pasillo-name">${escapeHtml(item.pasillo)}</div>
+          <div class="na-pasillo-val">${item.bultos.toFixed(2)} <span style="font-size:11px;font-weight:600;">bultos</span></div>
+          <div class="na-pasillo-sub">${item.lineas} líneas</div>
+        </div>
+      `).join('') : '<div class="na-pasillo-sub">Sin pasillos pendientes en este corte.</div>';
     }
 
-    cont.innerHTML = lista.map(item => `
-      <div class="na-pasillo-card ${pasilloActivo === item.pasillo ? 'active' : ''}"
-           onclick="document.getElementById('naFiltroPasillo').value='${escapeHtml(item.pasillo)}'; naRenderTrabajar();">
-        <div class="na-pasillo-name">${escapeHtml(item.pasillo)}</div>
-        <div class="na-pasillo-val">${item.bultos.toFixed(2)} <span style="font-size:11px;font-weight:600;">bultos</span></div>
-        <div class="na-pasillo-sub">${item.lineas} líneas</div>
-      </div>
-    `).join('');
+    if(contDrops){
+      contDrops.innerHTML = NA_DROP_GRUPOS.map(g => {
+        const rows = naGetDropTrabajarRows(g.key);
+        const totalNoAsig = rows.reduce((s, r) => s + r.bultos, 0);
+        const totalDrop = rows.reduce((s, r) => s + r.bultos_drop, 0);
+        const totalLpns = rows.reduce((s, r) => s + r.cant_lpns, 0);
+        return `
+          <div class="na-pasillo-card na-drop-card ${pasilloActivo === g.key ? 'active' : ''}"
+               onclick="naSeleccionarFiltroTrabajar('${escapeHtml(g.key)}')">
+            <div class="na-pasillo-name">${escapeHtml(g.key)}</div>
+            <div class="na-pasillo-val">${totalDrop.toFixed(2)} <span style="font-size:11px;font-weight:600;">en drop</span></div>
+            <div class="na-pasillo-sub">No asig: <strong>${totalNoAsig.toFixed(2)}</strong> · ${rows.length} SKUs (${totalLpns} LPNs)</div>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
   function naRenderTrabajar(){
     naRenderResumenPasillosTrabajar();
+    const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+    const esDrop = naEsFiltroDrop(pasillo);
     const maxFecha = naGetMaxFechaPedidos();
     const rows = naGetTrabajarRows();
 
-    document.querySelector('#naTablaTrabajar tbody').innerHTML = rows.length ? rows.map(r => {
-      const sem = naGetSemaforo(r.fecha_orden, maxFecha);
-      return `<tr class="${sem.rowClass}">
-        <td>${sem.dotClass ? `<span class="na-sem-dot ${sem.dotClass}"></span>` : ''}<strong>${escapeHtml(r.fecha_orden)}</strong></td>
-        <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
-        <td>${escapeHtml(r.producto)}</td>
-        <td>${escapeHtml(r.descripcion)}</td>
-        <td><strong>${r.bultos.toFixed(2)}</strong></td>
-      </tr>`;
-    }).join('') : '<tr><td colspan="5" class="empty-state">No hay bultos enteros para trabajar en este filtro.</td></tr>';
+    const thead = document.getElementById('naTablaTrabajarHead');
+    if(thead){
+      thead.innerHTML = esDrop
+        ? '<tr><th>Fecha</th><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos No Asig</th><th>Bultos en Drop</th><th>LPNs</th></tr>'
+        : '<tr><th>Fecha</th><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos</th></tr>';
+    }
+
+    const tbody = document.querySelector('#naTablaTrabajar tbody');
+    if(esDrop){
+      tbody.innerHTML = rows.length ? rows.map(r => {
+        const sem = naGetSemaforo(r.fecha_orden, maxFecha);
+        const lpnPreview = r.lpns.slice(0, 3).map(escapeHtml).join(', ') + (r.lpns.length > 3 ? ` (+${r.lpns.length - 3})` : '');
+        return `<tr class="${sem.rowClass}">
+          <td>${sem.dotClass ? `<span class="na-sem-dot ${sem.dotClass}"></span>` : ''}<strong>${escapeHtml(r.fecha_orden)}</strong></td>
+          <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
+          <td>${escapeHtml(r.producto)}</td>
+          <td>${escapeHtml(r.descripcion)}</td>
+          <td><strong>${r.bultos.toFixed(2)}</strong></td>
+          <td><strong>${r.bultos_drop.toFixed(2)}</strong></td>
+          <td><strong>${r.cant_lpns}</strong>${lpnPreview ? `<div style="font-size:10.5px;opacity:.85;">${lpnPreview}</div>` : ''}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="7" class="empty-state">No hay SKUs con bultos no asignados en esta ubicación DROP.</td></tr>';
+    } else {
+      tbody.innerHTML = rows.length ? rows.map(r => {
+        const sem = naGetSemaforo(r.fecha_orden, maxFecha);
+        return `<tr class="${sem.rowClass}">
+          <td>${sem.dotClass ? `<span class="na-sem-dot ${sem.dotClass}"></span>` : ''}<strong>${escapeHtml(r.fecha_orden)}</strong></td>
+          <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
+          <td>${escapeHtml(r.producto)}</td>
+          <td>${escapeHtml(r.descripcion)}</td>
+          <td><strong>${r.bultos.toFixed(2)}</strong></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="5" class="empty-state">No hay bultos enteros para trabajar en este filtro.</td></tr>';
+    }
   }
   
   function naExportarTrabajar(){
+    const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+    const esDrop = naEsFiltroDrop(pasillo);
     const rows = naGetTrabajarRows();
-    const ws = XLSX.utils.json_to_sheet(rows);
+    const exportRows = esDrop
+      ? rows.map(r => ({
+          fecha_orden: r.fecha_orden,
+          ubicacion: r.ubicaciones,
+          producto: r.producto,
+          descripcion: r.descripcion,
+          bultos_no_asig: Number(r.bultos.toFixed(2)),
+          bultos_en_drop: Number(r.bultos_drop.toFixed(2)),
+          cant_lpns: r.cant_lpns,
+          lpns: r.lpns.join(', ')
+        }))
+      : rows;
+    const ws = XLSX.utils.json_to_sheet(exportRows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Trabajar');
-    XLSX.writeFile(wb, 'no-asignado-trabajar.xlsx');
+    const sufijo = pasillo === 'TODOS' ? 'trabajar' : `trabajar-${pasillo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    XLSX.writeFile(wb, `no-asignado-${sufijo}.xlsx`);
   }
 
   function naExportarCancelar(){
@@ -5349,17 +5549,24 @@ function naGetPedidosFiltrados(){
     }
 
     const pasillo = document.getElementById('naFiltroPasillo').value;
+    const esDrop = naEsFiltroDrop(pasillo);
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: esDrop ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
 
     const fechaHoy = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
     const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos) || 0), 0);
+    const totalDrop = esDrop ? rows.reduce((s, r) => s + (Number(r.bultos_drop) || 0), 0) : 0;
     const maxFecha = naGetMaxFechaPedidos();
 
     doc.setFontSize(14);
-    doc.text(`Hoja de Trabajo - No Asignado (Pasillo: ${pasillo})`, 14, 14);
+    doc.text(`Hoja de Trabajo - No Asignado (${esDrop ? pasillo : 'Pasillo: ' + pasillo})`, 14, 14);
     doc.setFontSize(9);
-    doc.text(`Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos.toFixed(2)}`, 14, 20);
+    doc.text(
+      esDrop
+        ? `Generado: ${fechaHoy}   |   SKUs: ${rows.length}   |   Total No Asig: ${totalBultos.toFixed(2)}   |   Total en Drop: ${totalDrop.toFixed(2)}`
+        : `Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos.toFixed(2)}`,
+      14, 20
+    );
 
     doc.autoTable({
       startY: 24,
@@ -5374,24 +5581,38 @@ function naGetPedidosFiltrados(){
           if(sem.isBold) data.cell.styles.fontStyle = 'bold';
         }
       },
-      head: [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
-      body: rows.map(r => [
-        r.fecha_orden || '',
-        r.ubicaciones || '',
-        r.producto || '',
-        r.descripcion || '',
-        Number(r.bultos || 0).toFixed(2)
-      ])
+      head: esDrop
+        ? [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos No Asig', 'Bultos en Drop', 'LPNs']]
+        : [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
+      body: esDrop
+        ? rows.map(r => [
+            r.fecha_orden || '',
+            r.ubicaciones || '',
+            r.producto || '',
+            r.descripcion || '',
+            Number(r.bultos || 0).toFixed(2),
+            Number(r.bultos_drop || 0).toFixed(2),
+            `${r.cant_lpns} (${r.lpns.slice(0, 4).join(', ')}${r.lpns.length > 4 ? '...' : ''})`
+          ])
+        : rows.map(r => [
+            r.fecha_orden || '',
+            r.ubicaciones || '',
+            r.producto || '',
+            r.descripcion || '',
+            Number(r.bultos || 0).toFixed(2)
+          ])
     });
 
     if(naPdfBlobUrl) URL.revokeObjectURL(naPdfBlobUrl);
     naPdfDocActual = doc;
     naPdfTotalFilas = rows.length;
-    naPdfNombreActual = `trabajar-${pasillo.toLowerCase().replace(/[^a-z0-9-]/g,'')}.pdf`;
+    naPdfNombreActual = `trabajar-${pasillo.toLowerCase().replace(/[^a-z0-9-]+/g,'-')}.pdf`;
     naPdfBlobUrl = URL.createObjectURL(doc.output('blob'));
 
-    document.getElementById('naPdfModalTitle').textContent = `Previsualización PDF (Trabajar) — Pasillo: ${pasillo}`;
-    document.getElementById('naPdfModalSub').textContent = `${rows.length} líneas • Total Bultos: ${totalBultos.toFixed(2)}`;
+    document.getElementById('naPdfModalTitle').textContent = `Previsualización PDF (Trabajar) — ${esDrop ? pasillo : 'Pasillo: ' + pasillo}`;
+    document.getElementById('naPdfModalSub').textContent = esDrop
+      ? `${rows.length} SKUs • No Asig: ${totalBultos.toFixed(2)} • En Drop: ${totalDrop.toFixed(2)}`
+      : `${rows.length} líneas • Total Bultos: ${totalBultos.toFixed(2)}`;
     document.getElementById('naPdfIframe').src = naPdfBlobUrl;
     document.getElementById('naPdfPreviewModal').classList.add('open');
   }
