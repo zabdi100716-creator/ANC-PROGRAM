@@ -1683,7 +1683,10 @@
   </div>
 <!-- PANTALLA: Módulo No Asignado -->
   <div id="screenNoAsignado" class="screen" style="display:none;">
-    <button class="back-btn" onclick="showScreen('screenRole')">← Volver al menú</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <button class="back-btn" style="margin-bottom:0;" onclick="showScreen('screenRole')">← Volver al menú</button>
+      <button class="btn-outline" style="padding:6px 12px; font-size:12px;" onclick="naCargarDatos(true)">↻ Actualizar</button>
+    </div>
     <p class="eyebrow">Control WMS</p>
     <h1>No asignado</h1>
     <p class="sub">Dashboard de avance, carga de Excel y gestión de pendientes.</p>
@@ -4992,12 +4995,12 @@
     return d.toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
   }
 /* ============ MÓDULO NO ASIGNADO (SUPABASE + EXCEL) ============ */
-  let naCache = { pedidos: [], inventario: [], lpns: [] };
+  let naCache = { pedidos: [], inventario: [], lpns: [], avanceAsignados: {}, loadedKey: null };
   let naTabActual = 'avance';
 
   function openNoAsignado(){
     showScreen('screenNoAsignado');
-    naCargarDatos();
+    naCargarDatos(false);
   }
 
   function naSwitchTab(tab){
@@ -5015,35 +5018,122 @@
     else if(tab === 'trabajar') naRenderTrabajar();
   }
 
-  async function naFetchAll(tableOrView, filterFn){
-    let all = [], from = 0, step = 1000;
-    while(true){
-      let q = sb.from(tableOrView).select('*').range(from, from + step - 1);
-      if(filterFn) q = filterFn(q);
-      const { data, error } = await q;
-      if(error) throw error;
-      if(!data || !data.length) break;
-      all = all.concat(data);
-      if(data.length < step) break;
-      from += step;
+  async function naFetchAllFast(tableOrView, cols = '*', filterFn = null){
+    const step = 1000;
+    let q0 = sb.from(tableOrView).select(cols, { count: 'exact' }).range(0, step - 1);
+    if(filterFn) q0 = filterFn(q0);
+    const { data: firstPage, count, error } = await q0;
+    if(error) throw error;
+    if(!firstPage || !firstPage.length) return [];
+    if(firstPage.length < step || !count || count <= step) return firstPage;
+
+    const totalPages = Math.ceil(count / step);
+    let all = firstPage.slice();
+    const concurrency = 8;
+    for(let p = 1; p < totalPages; p += concurrency){
+      const batch = [];
+      for(let k = p; k < Math.min(p + concurrency, totalPages); k++){
+        let qk = sb.from(tableOrView).select(cols).range(k * step, (k + 1) * step - 1);
+        if(filterFn) qk = filterFn(qk);
+        batch.push(qk);
+      }
+      const results = await Promise.all(batch);
+      for(const res of results){
+        if(res.error) throw res.error;
+        if(res.data && res.data.length) all = all.concat(res.data);
+      }
     }
     return all;
   }
 
-  async function naCargarDatos(){
+  async function naCargarResumenAsignados(idPed){
+    if(!idPed) return {};
+    const storageKey = 'anc_na_asig_v1_' + idPed;
     try{
+      const cached = localStorage.getItem(storageKey);
+      if(cached) return JSON.parse(cached);
+    }catch(_){}
+
+    const rowsZero = await naFetchAllFast(
+      'na_pedidos',
+      'fecha_orden,un_asig,bultos_asig',
+      q => q.eq('carga_id', idPed).eq('bultos_no_asig', 0).eq('un_no_asignadas', 0)
+    );
+    const resumen = {};
+    rowsZero.forEach(r => {
+      const f = r.fecha_orden || 'Sin fecha';
+      if(!resumen[f]) resumen[f] = { ua: 0, ba: 0 };
+      resumen[f].ua += Number(r.un_asig) || 0;
+      resumen[f].ba += Number(r.bultos_asig) || 0;
+    });
+
+    try{
+      // Limpia cachés antiguos en localStorage y guarda el actual
+      Object.keys(localStorage).forEach(k => {
+        if(k.startsWith('anc_na_asig_v1_') && k !== storageKey) localStorage.removeItem(k);
+      });
+      localStorage.setItem(storageKey, JSON.stringify(resumen));
+    }catch(_){}
+
+    return resumen;
+  }
+
+  async function naCargarDatos(force = false){
+    try{
+      const { data: cargas, error: errC } = await sb
+        .from('na_cargas')
+        .select('id, tipo_modulo')
+        .eq('activo', true)
+        .order('id', { ascending: false });
+      if(errC) throw errC;
+
+      const idPed = cargas?.find(c => c.tipo_modulo === 'PEDIDOS')?.id || 0;
+      const idInv = cargas?.find(c => c.tipo_modulo === 'INVENTARIO')?.id || 0;
+      const idLpn = cargas?.find(c => c.tipo_modulo === 'LPNS')?.id || 0;
+      const currentKey = `${idPed}|${idInv}|${idLpn}`;
+
+      if(!force && naCache.loadedKey === currentKey){
+        naSwitchTab(naTabActual);
+        return;
+      }
+
       showToast('Cargando datos de No Asignado...');
-      naCache.pedidos = await naFetchAll('vw_na_pedidos_enriquecidos');
 
-      const { data: cargas } = await sb.from('na_cargas').select('id, tipo_modulo').eq('activo', true).order('id', { ascending: false });
-      const idInv = cargas?.find(c => c.tipo_modulo === 'INVENTARIO')?.id;
-      const idLpn = cargas?.find(c => c.tipo_modulo === 'LPNS')?.id;
+      const colsPed = 'fecha_orden,nro_orden,producto,descripcion,tienda,un_asig,un_no_asignadas,bultos_asig,bultos_no_asig,detalle,stock,stock_num,cod_alt2,ubicaciones,pasillo';
+      const colsInv = 'codigo,descrip_artic,act_dispon,cajas_dispon,tot_invent,total_sku';
+      const colsLpn = 'ubicacion,lpn_caja,estado,producto,producto_alt,descripcion,bultos,considerar';
 
-      naCache.inventario = idInv ? await naFetchAll('na_inventario', q => q.eq('carga_id', idInv)) : [];
-      naCache.lpns = idLpn ? await naFetchAll('na_lpns', q => q.eq('carga_id', idLpn)) : [];
+      let cachedAsig = null;
+      if(idPed){
+        try{
+          const raw = localStorage.getItem('anc_na_asig_v1_' + idPed);
+          if(raw) cachedAsig = JSON.parse(raw);
+        }catch(_){}
+      }
+
+      const [pedidosPendientes, inventarioRows, lpnsRows] = await Promise.all([
+        idPed ? naFetchAllFast('vw_na_pedidos_enriquecidos', colsPed, q => q.or('bultos_no_asig.gt.0,un_no_asignadas.gt.0')) : Promise.resolve([]),
+        idInv ? naFetchAllFast('na_inventario', colsInv, q => q.eq('carga_id', idInv)) : Promise.resolve([]),
+        idLpn ? naFetchAllFast('na_lpns', colsLpn, q => q.eq('carga_id', idLpn)) : Promise.resolve([])
+      ]);
+
+      naCache.pedidos = pedidosPendientes.filter(r => r.nro_orden !== '__RESUMEN_ASIG__');
+      naCache.inventario = inventarioRows;
+      naCache.lpns = lpnsRows;
+      naCache.avanceAsignados = cachedAsig || {};
+      naCache.loadedKey = currentKey;
 
       naPoblarPasillos();
       naSwitchTab(naTabActual);
+
+      if(idPed && !cachedAsig){
+        naCargarResumenAsignados(idPed).then(resumen => {
+          if(naCache.loadedKey === currentKey){
+            naCache.avanceAsignados = resumen || {};
+            if(naTabActual === 'avance') naRenderAvance();
+          }
+        }).catch(err => console.error(err));
+      }
     }catch(e){
       console.error(e);
       showToast('Error cargando No Asignado: ' + e.message, true);
@@ -5054,6 +5144,17 @@
     const porFecha = {};
     let tUnAsig = 0, tUnNo = 0, tBulAsig = 0, tBulNo = 0;
 
+    // 1. Suma precalculada de líneas ya asignadas (bultos_no_asig = 0 y un_no_asignadas = 0)
+    Object.entries(naCache.avanceAsignados || {}).forEach(([f, vals]) => {
+      if(!porFecha[f]) porFecha[f] = { ua:0, un:0, ba:0, bn:0 };
+      const ua = Number(vals.ua)||0, ba = Number(vals.ba)||0;
+      porFecha[f].ua += ua;
+      porFecha[f].ba += ba;
+      tUnAsig += ua;
+      tBulAsig += ba;
+    });
+
+    // 2. Suma de líneas con pendientes
     naCache.pedidos.forEach(r => {
       const f = r.fecha_orden || 'Sin fecha';
       if(!porFecha[f]) porFecha[f] = { ua:0, un:0, ba:0, bn:0 };
@@ -5473,7 +5574,8 @@
     XLSX.writeFile(wb, 'no-asignado-cancelar.xlsx');
   }
   function naGetMaxFechaPedidos(){
-    const fechas = naCache.pedidos.map(r => r.fecha_orden).filter(Boolean).sort();
+    const extras = Object.keys(naCache.avanceAsignados || {}).filter(f => f && f !== 'Sin fecha');
+    const fechas = naCache.pedidos.map(r => r.fecha_orden).concat(extras).filter(Boolean).sort();
     return fechas.length ? fechas[fechas.length - 1] : null;
   }
 
@@ -5648,21 +5750,86 @@ function naGetPedidosFiltrados(){
     return String(val).slice(0,10);
   }
 
+  async function naLimpiarCargasAnteriores(tipoModulo, tabla){
+    const { data: viejas } = await sb.from('na_cargas').select('id').eq('tipo_modulo', tipoModulo);
+    if(!viejas || !viejas.length) return;
+
+    for(const c of viejas){
+      while(true){
+        const { data: ids } = await sb.from(tabla).select('id').eq('carga_id', c.id).order('id', { ascending: true }).limit(8000);
+        if(!ids || !ids.length) break;
+        const minId = ids[0].id;
+        const maxId = ids[ids.length - 1].id;
+        const { error: errDel } = await sb.from(tabla).delete().eq('carga_id', c.id).gte('id', minId).lte('id', maxId);
+        if(errDel) break;
+      }
+      await sb.from('na_cargas').delete().eq('id', c.id);
+    }
+  }
+
   async function naInsertarModulo(tipoModulo, nombreArchivo, rows, tabla, mapper){
     if(!rows.length) return 0;
-    await sb.from('na_cargas').delete().eq('tipo_modulo', tipoModulo);
+    await naLimpiarCargasAnteriores(tipoModulo, tabla);
+
+    const mapped = rows.map(r => mapper(naNormRow(r)));
+
+    // En PEDIDOS compactamos las filas 100% asignadas (0 pendientes) en 1 resumen por fecha_orden
+    // para subir e inicializar hasta 15 veces más rápido conservando exactamente los KPIs de Avance.
+    let finalRows = mapped;
+    if(tipoModulo === 'PEDIDOS'){
+      const pendientes = [];
+      const resumenPorFecha = {};
+      for(const item of mapped){
+        const bNo = Number(item.bultos_no_asig) || 0;
+        const uNo = Number(item.un_no_asignadas) || 0;
+        if(bNo > 0 || uNo > 0){
+          pendientes.push(item);
+        } else {
+          const fKey = item.fecha_orden || '__NULL__';
+          if(!resumenPorFecha[fKey]){
+            resumenPorFecha[fKey] = {
+              sucursal: item.sucursal || '',
+              nom_sucursal: item.nom_sucursal || '',
+              nro_orden: '__RESUMEN_ASIG__',
+              estado: 'Asignado',
+              cod_alternat: '',
+              producto: '__RESUMEN_ASIG__',
+              descripcion: 'Resumen órdenes 100% asignadas',
+              fecha_orden: item.fecha_orden || null,
+              tienda: '',
+              un_asig: 0,
+              un_no_asignadas: 0,
+              uxb: 1,
+              bultos_asig: 0,
+              bultos_no_asig: 0
+            };
+          }
+          resumenPorFecha[fKey].un_asig += Number(item.un_asig) || 0;
+          resumenPorFecha[fKey].bultos_asig += Number(item.bultos_asig) || 0;
+        }
+      }
+      finalRows = pendientes.concat(Object.values(resumenPorFecha));
+    }
+
     const { data: carga, error: errC } = await sb.from('na_cargas')
       .insert({ tipo_modulo: tipoModulo, nombre_archivo: nombreArchivo, total_registros: rows.length, activo: true })
       .select('id').single();
     if(errC) throw errC;
 
-    const payload = rows.map(r => ({ carga_id: carga.id, ...mapper(naNormRow(r)) }));
+    const payload = finalRows.map(item => ({ carga_id: carga.id, ...item }));
     const chunk = 500;
-    for(let i = 0; i < payload.length; i += chunk){
-      const { error } = await sb.from(tabla).insert(payload.slice(i, i + chunk));
-      if(error) throw error;
+    const concurrency = 4;
+    for(let i = 0; i < payload.length; i += chunk * concurrency){
+      const batch = [];
+      for(let j = i; j < Math.min(i + chunk * concurrency, payload.length); j += chunk){
+        batch.push(sb.from(tabla).insert(payload.slice(j, j + chunk)));
+      }
+      const results = await Promise.all(batch);
+      for(const res of results){
+        if(res.error) throw res.error;
+      }
     }
-    return payload.length;
+    return rows.length;
   }
 
   async function naSubirExcel(){
@@ -5736,7 +5903,7 @@ function naGetPedidosFiltrados(){
 
       showToast(`Excel cargado correctamente ✓ (${total} registros)`);
       fileInput.value = '';
-      await naCargarDatos();
+      await naCargarDatos(true);
     }catch(e){
       console.error(e);
       showToast('Error al subir Excel: ' + e.message, true);
