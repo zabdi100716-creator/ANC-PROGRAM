@@ -5018,32 +5018,69 @@
     else if(tab === 'trabajar') naRenderTrabajar();
   }
 
-  async function naFetchAllFast(tableOrView, cols = '*', filterFn = null){
+  async function naFetchAllFast(tableOrView, cols = '*', filterFn = null, waveSize = 4){
     const step = 1000;
-    let q0 = sb.from(tableOrView).select(cols, { count: 'exact' }).range(0, step - 1);
-    if(filterFn) q0 = filterFn(q0);
-    const { data: firstPage, count, error } = await q0;
-    if(error) throw error;
-    if(!firstPage || !firstPage.length) return [];
-    if(firstPage.length < step || !count || count <= step) return firstPage;
+    let all = [];
+    let page = 0;
 
-    const totalPages = Math.ceil(count / step);
-    let all = firstPage.slice();
-    const concurrency = 8;
-    for(let p = 1; p < totalPages; p += concurrency){
+    while(true){
       const batch = [];
-      for(let k = p; k < Math.min(p + concurrency, totalPages); k++){
-        let qk = sb.from(tableOrView).select(cols).range(k * step, (k + 1) * step - 1);
-        if(filterFn) qk = filterFn(qk);
-        batch.push(qk);
+      for(let k = 0; k < waveSize; k++){
+        const p = page + k;
+        let q = sb.from(tableOrView).select(cols).range(p * step, (p + 1) * step - 1);
+        if(filterFn) q = filterFn(q);
+        batch.push(q);
       }
       const results = await Promise.all(batch);
+      let reachedEnd = false;
       for(const res of results){
         if(res.error) throw res.error;
-        if(res.data && res.data.length) all = all.concat(res.data);
+        const rows = res.data || [];
+        if(rows.length) all = all.concat(rows);
+        if(rows.length < step) reachedEnd = true;
       }
+      if(reachedEnd) break;
+      page += waveSize;
     }
     return all;
+  }
+
+  function naEnriquecerPedidos(pedidosRaw, inventarioRows, lpnsRows){
+    const invMap = new Map();
+    (inventarioRows || []).forEach(i => {
+      const k = String(i.codigo || '').trim();
+      if(k && !invMap.has(k)) invMap.set(k, Number(i.tot_invent) || 0);
+    });
+
+    const massMap = new Map();
+    const sortedLpns = (lpnsRows || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
+    sortedLpns.forEach(l => {
+      const prod = String(l.producto || '').trim();
+      const u = String(l.ubicacion || '').trim();
+      if(prod && u.startsWith('Mass-') && !massMap.has(prod)){
+        massMap.set(prod, u);
+      }
+    });
+
+    return (pedidosRaw || []).map(r => {
+      const prod = String(r.producto || '').trim();
+      const bNo = Number(r.bultos_no_asig) || 0;
+      const detalle = Number.isInteger(bNo) ? 'Es entero' : 'Es decimal';
+      const stock_num = invMap.has(prod) ? invMap.get(prod) : 0;
+      const stock = stock_num > 0 ? String(stock_num) : 'SIN STOCK';
+      const cod_alt2 = r.cod_alternat ? String(r.cod_alternat).trim().padStart(11, '0') : '';
+      const ubicaciones = massMap.get(prod) || 'DROPS';
+      const pasillo = ubicaciones === 'DROPS' ? 'DROPS' : ubicaciones.split('-').slice(0, 2).join('-');
+      return {
+        ...r,
+        detalle,
+        stock_num,
+        stock,
+        cod_alt2,
+        ubicaciones,
+        pasillo
+      };
+    });
   }
 
   async function naCargarResumenAsignados(idPed){
@@ -5057,7 +5094,8 @@
     const rowsZero = await naFetchAllFast(
       'na_pedidos',
       'fecha_orden,un_asig,bultos_asig',
-      q => q.eq('carga_id', idPed).eq('bultos_no_asig', 0).eq('un_no_asignadas', 0)
+      q => q.eq('carga_id', idPed).eq('bultos_no_asig', 0).eq('un_no_asignadas', 0),
+      6
     );
     const resumen = {};
     rowsZero.forEach(r => {
@@ -5068,7 +5106,6 @@
     });
 
     try{
-      // Limpia cachés antiguos en localStorage y guarda el actual
       Object.keys(localStorage).forEach(k => {
         if(k.startsWith('anc_na_asig_v1_') && k !== storageKey) localStorage.removeItem(k);
       });
@@ -5099,9 +5136,9 @@
 
       showToast('Cargando datos de No Asignado...');
 
-      const colsPed = 'fecha_orden,nro_orden,producto,descripcion,tienda,un_asig,un_no_asignadas,bultos_asig,bultos_no_asig,detalle,stock,stock_num,cod_alt2,ubicaciones,pasillo';
+      const colsPedRaw = 'fecha_orden,nro_orden,producto,cod_alternat,descripcion,tienda,un_asig,un_no_asignadas,bultos_asig,bultos_no_asig';
       const colsInv = 'codigo,descrip_artic,act_dispon,cajas_dispon,tot_invent,total_sku';
-      const colsLpn = 'ubicacion,lpn_caja,estado,producto,producto_alt,descripcion,bultos,considerar';
+      const colsLpn = 'id,ubicacion,lpn_caja,estado,producto,producto_alt,descripcion,bultos,considerar';
 
       let cachedAsig = null;
       if(idPed){
@@ -5111,13 +5148,14 @@
         }catch(_){}
       }
 
-      const [pedidosPendientes, inventarioRows, lpnsRows] = await Promise.all([
-        idPed ? naFetchAllFast('vw_na_pedidos_enriquecidos', colsPed, q => q.or('bultos_no_asig.gt.0,un_no_asignadas.gt.0')) : Promise.resolve([]),
-        idInv ? naFetchAllFast('na_inventario', colsInv, q => q.eq('carga_id', idInv)) : Promise.resolve([]),
-        idLpn ? naFetchAllFast('na_lpns', colsLpn, q => q.eq('carga_id', idLpn)) : Promise.resolve([])
+      const [pedidosRaw, inventarioRows, lpnsRows] = await Promise.all([
+        idPed ? naFetchAllFast('na_pedidos', colsPedRaw, q => q.eq('carga_id', idPed).or('bultos_no_asig.gt.0,un_no_asignadas.gt.0').order('id', { ascending: true }), 4) : Promise.resolve([]),
+        idInv ? naFetchAllFast('na_inventario', colsInv, q => q.eq('carga_id', idInv), 2) : Promise.resolve([]),
+        idLpn ? naFetchAllFast('na_lpns', colsLpn, q => q.eq('carga_id', idLpn).order('id', { ascending: true }), 3) : Promise.resolve([])
       ]);
 
-      naCache.pedidos = pedidosPendientes.filter(r => r.nro_orden !== '__RESUMEN_ASIG__');
+      const filtradosRaw = pedidosRaw.filter(r => r.nro_orden !== '__RESUMEN_ASIG__');
+      naCache.pedidos = naEnriquecerPedidos(filtradosRaw, inventarioRows, lpnsRows);
       naCache.inventario = inventarioRows;
       naCache.lpns = lpnsRows;
       naCache.avanceAsignados = cachedAsig || {};
