@@ -127,22 +127,24 @@
     font-size:15px;
   }
   .input-field{
-    border:none;
-    background:transparent;
+    border:1.5px solid #94A3B8;
+    background:#F8FAFC;
+    border-radius:10px;
     text-align:right;
     color:var(--ink);
     outline:none;
-    padding:2px 0;
-    width:60%;
-    border-bottom:1.5px solid transparent;
-    transition:border-color .15s;
+    padding:9px 12px;
+    width:58%;
+    transition:border-color .15s, box-shadow .15s, background .15s;
   }
   .input-field::placeholder{
-    color:#A79F8C;
+    color:#64748B;
     font-weight:500;
   }
   .input-field:focus{
-    border-bottom-color:var(--teal-bright);
+    background:var(--white);
+    border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(29, 78, 216, .14);
   }
 
   .perforation{
@@ -270,17 +272,24 @@
   }
   .modal-input{
     width:100%;
-    padding:13px 14px;
+    padding:12px 14px;
     border-radius:10px;
-    border:1.5px solid var(--line);
-    background:var(--white);
+    border:1.5px solid #94A3B8;
+    background:#F8FAFC;
     font-family:'IBM Plex Mono',monospace;
-    font-size:15px;
+    font-size:14.5px;
     color:var(--ink);
     outline:none;
     margin-bottom:14px;
+    transition:border-color .15s, box-shadow .15s, background .15s;
   }
-  .modal-input:focus{border-color:var(--teal);}
+  .modal-input::placeholder{color:#64748B;}
+  .modal-input:hover{border-color:#64748B;}
+  .modal-input:focus{
+    background:var(--white);
+    border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(29, 78, 216, .14);
+  }
   .modal-actions{
     display:flex;
     gap:10px;
@@ -594,44 +603,70 @@
   .filter-row{
     display:flex;
     gap:8px;
-    margin-bottom:12px;
+    margin-bottom:14px;
     flex-wrap:wrap;
   }
   .filter-row select, .filter-row input{
     flex:1;
     min-width:130px;
-    padding:11px 12px;
+    padding:11px 13px;
     border-radius:10px;
-    border:1.5px solid var(--line);
-    background:var(--white);
+    border:1.5px solid #94A3B8;
+    background:#F8FAFC;
     font-family:'Inter',sans-serif;
     font-size:13.5px;
     color:var(--ink);
     outline:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
   }
-  .filter-row select:focus, .filter-row input:focus{border-color:var(--teal);}
+  .filter-row input::placeholder{color:#64748B;}
+  .filter-row select:hover, .filter-row input:hover{border-color:#64748B;}
+  .filter-row select:focus, .filter-row input:focus{
+    background:var(--white);
+    border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(29, 78, 216, .14);
+  }
 
   /* Importar Excel */
   .file-import-row{
     display:flex;
-    gap:8px;
+    gap:10px;
     align-items:center;
     margin-bottom:12px;
     flex-wrap:wrap;
+    background:#EFF6FF;
+    border:1.5px dashed var(--teal);
+    border-radius:12px;
+    padding:10px 12px;
   }
   .file-import-row input[type=file]{
     flex:1;
     min-width:0;
     font-size:12.5px;
     font-family:'Inter',sans-serif;
-    color:var(--ink-soft);
+    color:var(--ink);
+  }
+  .file-import-row input[type=file]::file-selector-button{
+    background:var(--white);
+    color:var(--ink);
+    border:1.5px solid #94A3B8;
+    border-radius:8px;
+    padding:6px 11px;
+    margin-right:10px;
+    font-weight:700;
+    font-size:12px;
+    cursor:pointer;
+  }
+  .file-import-row input[type=file]::file-selector-button:hover{
+    border-color:var(--teal);
+    color:var(--teal);
   }
 
   .picker-match-box{
-    background:var(--pink-tint, #fdf1f6);
-    border:1px solid rgba(0,0,0,.06);
+    background:#F8FAFC;
+    border:1.5px solid #CBD5E1;
     border-radius:14px;
-    padding:14px 16px;
+    padding:15px 16px;
     margin-bottom:18px;
   }
   .checkbox-row{
@@ -651,21 +686,28 @@
   /* Formularios admin */
   .form-row{
     display:flex;
-    gap:8px;
+    gap:10px;
     margin-bottom:12px;
   }
-  .form-row input{
+  .form-row input, .form-row select{
     flex:1;
     padding:12px 14px;
     border-radius:10px;
-    border:1.5px solid var(--line);
-    background:var(--white);
+    border:1.5px solid #94A3B8;
+    background:#F8FAFC;
     font-family:'Inter',sans-serif;
     font-size:14px;
     color:var(--ink);
     outline:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
   }
-  .form-row input:focus{border-color:var(--teal);}
+  .form-row input::placeholder{color:#64748B;}
+  .form-row input:hover, .form-row select:hover{border-color:#64748B;}
+  .form-row input:focus, .form-row select:focus{
+    background:var(--white);
+    border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(29, 78, 216, .14);
+  }
   .btn-small{
     padding:11px 16px;
     border-radius:10px;
@@ -1189,6 +1231,226 @@
   .na-last-load-chip strong {
     color: var(--ink);
   }
+
+  /* ============ CAMPOS DE ACCESO (DNI Y LOGIN ADMIN) ============ */
+  .auth-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+  }
+  .auth-field + .auth-field {
+    margin-top: 15px;
+  }
+  .auth-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+  }
+  .auth-label {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .auth-counter {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .auth-counter.ready {
+    background: #DBEAFE;
+    border-color: #93C5FD;
+    color: var(--teal);
+  }
+  .auth-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+    border: 1.5px solid #94A3B8;
+    border-radius: 11px;
+    padding: 0 13px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .auth-input-wrap:hover {
+    border-color: #64748B;
+  }
+  .auth-input-wrap:focus-within {
+    background: var(--white);
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3.5px rgba(29, 78, 216, .15);
+  }
+  .auth-icon {
+    width: 19px;
+    height: 19px;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+  .auth-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 13px 0;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+  }
+  .auth-input::placeholder {
+    color: #94A3B8;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .auth-input-dni {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .12em;
+  }
+  .auth-eye-btn {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    padding: 6px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .auth-eye-btn:hover { color: var(--teal); }
+  .auth-eye-btn svg { width: 18px; height: 18px; }
+
+  /* ============ NAVEGACIÓN Y MÓDULOS DEL ADMINISTRADOR ============ */
+  .admin-modules-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 15px 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+  }
+  .admin-mod-group + .admin-mod-group {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .admin-mod-group[hidden] { display: none; }
+  .admin-mod-group-label {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .admin-mod-group-label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    display: inline-block;
+  }
+  .admin-mod-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #screenAdmin .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9.5px 13px;
+    border-radius: 10px;
+    border: 1.5px solid #94A3B8;
+    background: #F8FAFC;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: all .15s ease;
+  }
+  #screenAdmin .tab-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: .8;
+  }
+  #screenAdmin .tab-btn:hover {
+    border-color: var(--teal);
+    background: #EFF6FF;
+    color: var(--teal);
+  }
+  #screenAdmin .tab-btn.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: var(--white);
+    box-shadow: 0 3px 10px rgba(29, 78, 216, .26);
+  }
+  #screenAdmin .tab-btn.active svg { opacity: 1; }
+  #screenAdmin .tab-btn[hidden] { display: none !important; }
+
+  .admin-workspace-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 18px 18px 22px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
+  }
+  .admin-module-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1.5px dashed var(--line);
+  }
+  .admin-module-eyebrow {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .admin-module-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 2px 0 0;
+  }
+  .admin-form-box {
+    background: #F8FAFC;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+  .admin-form-box .btn-small { margin-bottom: 0 !important; }
+  #screenAdmin .data-card {
+    border-color: #CBD5E1;
+    background: var(--white);
+  }
+  @media (max-width: 480px) {
+    .admin-workspace-card { padding: 15px 14px 18px; }
+    #screenAdmin .tab-btn { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -1239,8 +1501,6 @@
       </span>
       <span class="role-btn-sub">Ver registros, DNIs, productos y descargar Excel</span>
     </button>
-<span class="role-btn-sub">Ver registros, DNIs, productos y descargar Excel</span>
-    </button>
 
     <button class="role-btn" onclick="openNoAsignado()">
       <span class="role-btn-head">
@@ -1268,14 +1528,19 @@
   <!-- PANTALLA: Login con DNI (despacho) -->
   <div id="screenDespachoDniLogin" class="screen" style="display:none">
     <button class="back-btn" onclick="showScreen('screenRole')">← Volver</button>
+    <p class="eyebrow">Módulo Despacho</p>
     <h1>Ingresa tu DNI</h1>
     <p class="sub">Debe estar autorizado por el administrador para poder escanear.</p>
 
-    <div class="stub">
-      <div class="stub-top">
-        <div class="fixed-row">
-          <span class="k">DNI</span>
-          <input class="v input-field" id="despachoDniInput" type="text" inputmode="numeric" placeholder="Tu número de DNI" autocomplete="off">
+    <div class="auth-card">
+      <div class="auth-field">
+        <div class="auth-label-row">
+          <label class="auth-label" for="despachoDniInput">Número de DNI</label>
+          <span class="auth-counter" id="despachoDniCount">0 / 8</span>
+        </div>
+        <div class="auth-input-wrap">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2"/><line x1="14.5" y1="9.5" x2="18" y2="9.5"/><line x1="14.5" y1="13" x2="17" y2="13"/></svg>
+          <input class="auth-input auth-input-dni" id="despachoDniInput" type="text" inputmode="numeric" maxlength="8" placeholder="Ej. 74918782" autocomplete="off" oninput="onLoginDniInput(this, 'despachoDniCount')" onkeydown="if(event.key==='Enter') loginWithDespachoDni()">
         </div>
       </div>
     </div>
@@ -1328,14 +1593,19 @@
   <!-- PANTALLA: Login con DNI (staff) -->
   <div id="screenDniLogin" class="screen" style="display:none">
     <button class="back-btn" onclick="showScreen('screenRole')">← Volver</button>
+    <p class="eyebrow">Módulo Fileado</p>
     <h1>Ingresa tu DNI</h1>
     <p class="sub">Debe estar autorizado por el administrador para poder escanear.</p>
 
-    <div class="stub">
-      <div class="stub-top">
-        <div class="fixed-row">
-          <span class="k">DNI</span>
-          <input class="v input-field" id="staffDniInput" type="text" inputmode="numeric" placeholder="Tu número de DNI" autocomplete="off">
+    <div class="auth-card">
+      <div class="auth-field">
+        <div class="auth-label-row">
+          <label class="auth-label" for="staffDniInput">Número de DNI</label>
+          <span class="auth-counter" id="staffDniCount">0 / 8</span>
+        </div>
+        <div class="auth-input-wrap">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2"/><line x1="14.5" y1="9.5" x2="18" y2="9.5"/><line x1="14.5" y1="13" x2="17" y2="13"/></svg>
+          <input class="auth-input auth-input-dni" id="staffDniInput" type="text" inputmode="numeric" maxlength="8" placeholder="Ej. 74918782" autocomplete="off" oninput="onLoginDniInput(this, 'staffDniCount')" onkeydown="if(event.key==='Enter') loginWithDni()">
         </div>
       </div>
     </div>
@@ -1388,14 +1658,19 @@
   <!-- PANTALLA: Login con DNI (auditoría) -->
   <div id="screenAuditDniLogin" class="screen" style="display:none">
     <button class="back-btn" onclick="showScreen('screenRole')">← Volver</button>
+    <p class="eyebrow">Módulo Auditoría</p>
     <h1>Ingresa tu DNI</h1>
     <p class="sub">Debe estar autorizado por el administrador para registrar auditorías.</p>
 
-    <div class="stub">
-      <div class="stub-top">
-        <div class="fixed-row">
-          <span class="k">DNI</span>
-          <input class="v input-field" id="auditDniInput" type="text" inputmode="numeric" placeholder="Tu número de DNI" autocomplete="off">
+    <div class="auth-card">
+      <div class="auth-field">
+        <div class="auth-label-row">
+          <label class="auth-label" for="auditDniInput">Número de DNI</label>
+          <span class="auth-counter" id="auditDniCount">0 / 8</span>
+        </div>
+        <div class="auth-input-wrap">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2"/><line x1="14.5" y1="9.5" x2="18" y2="9.5"/><line x1="14.5" y1="13" x2="17" y2="13"/></svg>
+          <input class="auth-input auth-input-dni" id="auditDniInput" type="text" inputmode="numeric" maxlength="8" placeholder="Ej. 74918782" autocomplete="off" oninput="onLoginDniInput(this, 'auditDniCount')" onkeydown="if(event.key==='Enter') loginWithAuditDni()">
         </div>
       </div>
     </div>
@@ -1481,54 +1756,133 @@
   <!-- PANTALLA: Login admin -->
   <div id="screenAdminLogin" class="screen" style="display:none">
     <button class="back-btn" onclick="showScreen('screenRole')">← Volver</button>
+    <p class="eyebrow">Panel Administrativo</p>
     <h1>Acceso administrador</h1>
-    <p class="sub">Ingresa tus credenciales.</p>
+    <p class="sub">Ingresa tus credenciales para gestionar el almacén.</p>
 
-    <div class="stub">
-      <div class="stub-top">
-        <div class="fixed-row">
-          <span class="k">Usuario</span>
-          <input class="v input-field" id="adminUser" type="text" autocomplete="off">
+    <div class="auth-card">
+      <div class="auth-field">
+        <div class="auth-label-row">
+          <label class="auth-label" for="adminUser">Usuario</label>
         </div>
-        <div class="fixed-row">
-          <span class="k">Contraseña</span>
-          <input class="v input-field" id="adminPass" type="password" autocomplete="off">
+        <div class="auth-input-wrap">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input class="auth-input" id="adminUser" type="text" placeholder="Escribe tu usuario" autocomplete="off" onkeydown="if(event.key==='Enter') document.getElementById('adminPass').focus()">
+        </div>
+      </div>
+      <div class="auth-field">
+        <div class="auth-label-row">
+          <label class="auth-label" for="adminPass">Contraseña</label>
+        </div>
+        <div class="auth-input-wrap">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input class="auth-input" id="adminPass" type="password" placeholder="Escribe tu contraseña" autocomplete="off" onkeydown="if(event.key==='Enter') loginAdmin()">
+          <button type="button" class="auth-eye-btn" onclick="togglePassVisibility('adminPass', this)" title="Mostrar u ocultar contraseña">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
       </div>
     </div>
 
-    <button class="send-btn" id="adminLoginBtn" onclick="loginAdmin()">Entrar</button>
+    <button class="send-btn" id="adminLoginBtn" onclick="loginAdmin()">Entrar al panel</button>
     <p class="hint" id="adminLoginMsg"></p>
   </div>
 
   <!-- PANTALLA: Panel admin -->
   <div id="screenAdmin" class="screen" style="display:none">
-    <button class="back-btn" onclick="logoutAdmin()">← Salir</button>
-    <h1>Panel de administrador</h1>
-    <p class="sub">Gestiona los DNIs autorizados y revisa los registros.</p>
-
-    <div class="tabs">
-      <button class="tab-btn" id="tabBtnDnisDespacho" data-role="despacho" onclick="showAdminTab('dnisDespacho')">DNIs despacho</button>
-      <button class="tab-btn" id="tabBtnDespacho" data-role="despacho" onclick="showAdminTab('despacho')">Despacho</button>
-      <button class="tab-btn active" id="tabBtnDnis" data-role="fileo" onclick="showAdminTab('dnis')">DNIs fileo</button>
-      <button class="tab-btn" id="tabBtnRegistros" data-role="fileo" onclick="showAdminTab('registros')">Fileo</button>
-      <button class="tab-btn" id="tabBtnAuditores" data-role="auditoria" onclick="showAdminTab('auditores')">DNIs auditoría</button>
-      <button class="tab-btn" id="tabBtnAuditorias" data-role="auditoria" onclick="showAdminTab('auditorias')">Auditorías</button>
-      <button class="tab-btn" id="tabBtnProduccion" data-role="auditoria" onclick="showAdminTab('produccion')" hidden>Producción</button>
-      <button class="tab-btn" id="tabBtnRestricciones" data-role="auditoria" onclick="showAdminTab('restricciones')">Restricciones de escaneo</button>
-      <button class="tab-btn" id="tabBtnProductos" onclick="showAdminTab('productos')">Productos</button>
-      <button class="tab-btn" id="tabBtnPickers" onclick="showAdminTab('pickers')">Pickers</button>
-      <button class="tab-btn" id="tabBtnAdmins" onclick="showAdminTab('admins')">Administradores</button>
-      <button class="tab-btn" id="tabBtnBitacora" onclick="showAdminTab('bitacora')">Bitácora</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <button class="back-btn" style="margin-bottom:0;" onclick="logoutAdmin()">← Cerrar sesión</button>
+      <span class="almacen-badge" style="margin-bottom:0;" id="adminHeaderAlmacenBadge">Panel Admin</span>
     </div>
+    <p class="eyebrow">Administración</p>
+    <h1>Panel de administrador</h1>
+    <p class="sub" style="margin-bottom:18px;">Selecciona un módulo para gestionar personal, registros, catálogo o sistema.</p>
+
+    <div class="admin-modules-card">
+      <div class="admin-mod-group" id="adminGroupPersonal">
+        <div class="admin-mod-group-label">Personal autorizado (DNIs)</div>
+        <div class="admin-mod-grid">
+          <button class="tab-btn" id="tabBtnDnisDespacho" data-role="despacho" onclick="showAdminTab('dnisDespacho')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            DNIs despacho
+          </button>
+          <button class="tab-btn active" id="tabBtnDnis" data-role="fileo" onclick="showAdminTab('dnis')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            DNIs fileo
+          </button>
+          <button class="tab-btn" id="tabBtnAuditores" data-role="auditoria" onclick="showAdminTab('auditores')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            DNIs auditoría
+          </button>
+          <button class="tab-btn" id="tabBtnPickers" onclick="showAdminTab('pickers')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Pickers
+          </button>
+        </div>
+      </div>
+
+      <div class="admin-mod-group" id="adminGroupOperacion">
+        <div class="admin-mod-group-label">Operación y registros</div>
+        <div class="admin-mod-grid">
+          <button class="tab-btn" id="tabBtnDespacho" data-role="despacho" onclick="showAdminTab('despacho')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            Despacho
+          </button>
+          <button class="tab-btn" id="tabBtnRegistros" data-role="fileo" onclick="showAdminTab('registros')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Fileo
+          </button>
+          <button class="tab-btn" id="tabBtnAuditorias" data-role="auditoria" onclick="showAdminTab('auditorias')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Auditorías
+          </button>
+          <button class="tab-btn" id="tabBtnProduccion" data-role="auditoria" onclick="showAdminTab('produccion')" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Producción
+          </button>
+        </div>
+      </div>
+
+      <div class="admin-mod-group" id="adminGroupSistema">
+        <div class="admin-mod-group-label">Catálogo y sistema</div>
+        <div class="admin-mod-grid">
+          <button class="tab-btn" id="tabBtnProductos" onclick="showAdminTab('productos')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            Productos
+          </button>
+          <button class="tab-btn" id="tabBtnRestricciones" data-role="auditoria" onclick="showAdminTab('restricciones')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            Restricciones de escaneo
+          </button>
+          <button class="tab-btn" id="tabBtnAdmins" onclick="showAdminTab('admins')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Administradores
+          </button>
+          <button class="tab-btn" id="tabBtnBitacora" onclick="showAdminTab('bitacora')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Bitácora
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-workspace-card">
+      <div class="admin-module-banner">
+        <div>
+          <div class="admin-module-eyebrow" id="adminModuleHeaderGroup">Módulo activo</div>
+          <h2 class="admin-module-title" id="adminModuleHeaderTitle">DNIs autorizados</h2>
+        </div>
+      </div>
 
     <!-- Tab: DNIs despacho -->
     <div id="tabDnisDespacho" style="display:none">
-      <div class="form-row">
-        <input type="text" id="newDispatcherDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDispatcherDniInput', 'newDispatcherName')">
-        <input type="text" id="newDispatcherName" placeholder="Nombre completo">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newDispatcherDniInput" placeholder="DNI (8 dígitos)" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDispatcherDniInput', 'newDispatcherName')">
+          <input type="text" id="newDispatcherName" placeholder="Nombre completo">
+        </div>
+        <button class="btn-small" style="width:100%;" onclick="addAuthorizedDispatcher()">+ Agregar despachador(a) autorizado</button>
       </div>
-      <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedDispatcher()">+ Agregar despachador(a) autorizado</button>
 
       <div class="section-title">Lista de despachadores</div>
       <div id="dispatchersList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
@@ -1551,11 +1905,13 @@
 
     <!-- Tab: DNIs -->
     <div id="tabDnis">
-      <div class="form-row">
-        <input type="text" id="newDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDniInput', 'newDniName')">
-        <input type="text" id="newDniName" placeholder="Nombre completo">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newDniInput" placeholder="DNI (8 dígitos)" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newDniInput', 'newDniName')">
+          <input type="text" id="newDniName" placeholder="Nombre completo">
+        </div>
+        <button class="btn-small" style="width:100%;" onclick="addAuthorizedDni()">+ Agregar DNI autorizado</button>
       </div>
-      <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedDni()">+ Agregar DNI autorizado</button>
 
       <div class="section-title">Lista de DNIs</div>
       <div id="dnisList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
@@ -1578,11 +1934,13 @@
 
     <!-- Tab: Auditores autorizados -->
     <div id="tabAuditores" style="display:none">
-      <div class="form-row">
-        <input type="text" id="newAuditorDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newAuditorDniInput', 'newAuditorName')">
-        <input type="text" id="newAuditorName" placeholder="Nombre completo">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newAuditorDniInput" placeholder="DNI (8 dígitos)" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newAuditorDniInput', 'newAuditorName')">
+          <input type="text" id="newAuditorName" placeholder="Nombre completo">
+        </div>
+        <button class="btn-small" style="width:100%;" onclick="addAuthorizedAuditor()">+ Agregar auditor autorizado</button>
       </div>
-      <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addAuthorizedAuditor()">+ Agregar auditor autorizado</button>
 
       <div class="section-title">Lista de auditores</div>
       <div id="auditoresList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
@@ -1594,13 +1952,15 @@
         <input type="file" id="productsExcelInput" accept=".xlsx,.xls,.csv">
         <button class="btn-small" onclick="importProductsExcel()">Importar Excel</button>
       </div>
-      <p class="hint" style="margin:0 0 18px;">El Excel debe tener columnas CODIGO y DESCRIPCION.</p>
+      <p class="hint" style="margin:0 0 14px;">El Excel debe tener columnas CODIGO y DESCRIPCION.</p>
 
-      <div class="form-row">
-        <input type="text" id="newProductCodigo" placeholder="Código">
-        <input type="text" id="newProductDescripcion" placeholder="Descripción">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newProductCodigo" placeholder="Código">
+          <input type="text" id="newProductDescripcion" placeholder="Descripción">
+        </div>
+        <button class="btn-small" style="width:100%;" onclick="addProductManual()">+ Agregar producto</button>
       </div>
-      <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addProductManual()">+ Agregar producto</button>
 
       <input type="text" class="modal-input" id="productSearchInput" placeholder="Buscar producto por código o nombre" autocomplete="off" oninput="renderAdminProductsList()" style="margin-bottom:16px;">
 
@@ -1686,11 +2046,13 @@
       </div>
       <p class="hint" style="margin:0 0 18px;">El Excel debe tener columnas DNI y NOMBRE (en cualquier orden, en las primeras filas).</p>
 
-      <div class="form-row">
-        <input type="text" id="newPickerDniInput" placeholder="DNI" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newPickerDniInput', 'newPickerName')">
-        <input type="text" id="newPickerName" placeholder="Nombre completo">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newPickerDniInput" placeholder="DNI (8 dígitos)" inputmode="numeric" maxlength="8" oninput="onDniAutoLookup('newPickerDniInput', 'newPickerName')">
+          <input type="text" id="newPickerName" placeholder="Nombre completo">
+        </div>
+        <button class="btn-small" style="width:100%;" onclick="addPicker()">+ Agregar picker</button>
       </div>
-      <button class="btn-small" style="width:100%; margin-bottom:20px;" onclick="addPicker()">+ Agregar picker</button>
 
       <input type="text" class="modal-input" id="pickerSearchInput" placeholder="Buscar picker por nombre o DNI" autocomplete="off" oninput="renderPickersList()" style="margin-bottom:16px;">
 
@@ -1699,16 +2061,18 @@
     </div>
 
     <div id="tabAdmins" style="display:none">
-      <p class="hint" style="margin:0 0 18px;">Solo administradores de este almacén (<span id="adminsTabAlmacenName"></span>) pueden entrar con estas credenciales. Guarda bien las contraseñas — no hay forma de recuperarlas, solo de crear una nueva.</p>
+      <p class="hint" style="margin:0 0 14px;">Solo administradores de este almacén (<span id="adminsTabAlmacenName"></span>) pueden entrar con estas credenciales. Guarda bien las contraseñas — no hay forma de recuperarlas, solo de crear una nueva.</p>
 
-      <div class="form-row">
-        <input type="text" id="newAdminUser" placeholder="Usuario" autocomplete="off">
-        <input type="text" id="newAdminName" placeholder="Nombre completo">
+      <div class="admin-form-box">
+        <div class="form-row">
+          <input type="text" id="newAdminUser" placeholder="Usuario" autocomplete="off">
+          <input type="text" id="newAdminName" placeholder="Nombre completo">
+        </div>
+        <div class="form-row" style="margin-top:10px;">
+          <input type="password" id="newAdminPass" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="off">
+        </div>
+        <button class="btn-small" style="width:100%; margin-top:4px;" onclick="addAdmin()">+ Agregar administrador</button>
       </div>
-      <div class="form-row" style="margin-top:10px;">
-        <input type="password" id="newAdminPass" placeholder="Contraseña" autocomplete="off">
-      </div>
-      <button class="btn-small" style="width:100%; margin:10px 0 20px;" onclick="addAdmin()">+ Agregar administrador</button>
 
       <div class="section-title">Administradores de este almacén</div>
       <div id="adminsList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
@@ -1744,6 +2108,7 @@
 
       <div id="activityLogList"><div class="empty-state"><span class="loading-dot"></span> Cargando...</div></div>
     </div>
+    </div><!-- /.admin-workspace-card -->
   </div>
 <!-- PANTALLA: Módulo No Asignado -->
   <div id="screenNoAsignado" class="screen" style="display:none;">
@@ -2050,6 +2415,7 @@
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   /* ============ ALMACÉN (multi-sede) ============ */
+  const ALMACEN_SUR_ID = '985';
 
   // Agrega aquí cada nuevo almacén: id, nombre, sede/distrito y qué roles tiene activos.
   // roles válidos: 'despacho', 'fileo', 'auditoria', 'admin' (admin siempre disponible).
@@ -2182,7 +2548,8 @@
   function logoutStaff(){
     staffName = null;
     staffDni = null;
-    document.getElementById('staffDniInput').value = '';
+    const inp = document.getElementById('staffDniInput');
+    if(inp){ inp.value = ''; onLoginDniInput(inp, 'staffDniCount'); }
     document.getElementById('dniLoginMsg').textContent = '';
     showScreen('screenRole');
   }
@@ -2661,7 +3028,8 @@
   function logoutDespacho(){
     despachoName = null;
     despachoDni = null;
-    document.getElementById('despachoDniInput').value = '';
+    const inp = document.getElementById('despachoDniInput');
+    if(inp){ inp.value = ''; onLoginDniInput(inp, 'despachoDniCount'); }
     document.getElementById('despachoDniLoginMsg').textContent = '';
     showScreen('screenRole');
   }
@@ -2770,7 +3138,8 @@
     prodLastCount = null;
     auditorName = null;
     auditorDni = null;
-    document.getElementById('auditDniInput').value = '';
+    const inp = document.getElementById('auditDniInput');
+    if(inp){ inp.value = ''; onLoginDniInput(inp, 'auditDniCount'); }
     document.getElementById('auditDniLoginMsg').textContent = '';
     showScreen('screenRole');
   }
@@ -3328,24 +3697,27 @@
       if(!data || !data.active || data.password_hash !== hash){
         msg.textContent = 'Usuario o contraseña incorrectos, o no tienes acceso a este almacén.';
         btn.disabled = false;
-        btn.textContent = 'Entrar';
+        btn.textContent = 'Entrar al panel';
         return;
       }
 
       currentAdmin = { username: data.username, name: data.name };
       document.getElementById('adminUser').value = '';
-      document.getElementById('adminPass').value = '';
+      const adminPassEl = document.getElementById('adminPass');
+      adminPassEl.value = '';
+      if(adminPassEl.type !== 'password'){
+        togglePassVisibility('adminPass', document.querySelector('#screenAdminLogin .auth-eye-btn'));
+      }
       btn.disabled = false;
-      btn.textContent = 'Entrar';
+      btn.textContent = 'Entrar al panel';
       showScreen('screenAdmin');
       applyAdminTabVisibility();
       const initialTab = firstAvailableAdminTab();
       showAdminTab(initialTab);
-      if(initialTab === 'dnis') loadDnisList();
     }catch(e){
       msg.textContent = 'No se pudo verificar el usuario. Intenta de nuevo.';
       btn.disabled = false;
-      btn.textContent = 'Entrar';
+      btn.textContent = 'Entrar al panel';
     }
   }
 
@@ -3522,6 +3894,44 @@
     }
   }
 
+  function onLoginDniInput(el, counterId){
+    if(!el) return;
+    const digits = String(el.value || '').replace(/\D/g, '').slice(0, 8);
+    if(el.value !== digits) el.value = digits;
+    const counter = counterId ? document.getElementById(counterId) : null;
+    if(counter){
+      counter.textContent = `${digits.length} / 8`;
+      counter.classList.toggle('ready', digits.length === 8);
+    }
+  }
+
+  function togglePassVisibility(inputId, btnEl){
+    const input = document.getElementById(inputId);
+    if(!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    if(btnEl){
+      btnEl.innerHTML = show
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+  }
+
+  const ADMIN_TAB_META = {
+    dnisDespacho:  { group: 'Personal autorizado', title: 'DNIs autorizados · Despacho' },
+    dnis:          { group: 'Personal autorizado', title: 'DNIs autorizados · Fileado' },
+    auditores:     { group: 'Personal autorizado', title: 'DNIs autorizados · Auditoría' },
+    pickers:       { group: 'Personal autorizado', title: 'Pickers registrados' },
+    despacho:      { group: 'Operación y registros', title: 'Registros de despacho' },
+    registros:     { group: 'Operación y registros', title: 'Registros de fileado' },
+    auditorias:    { group: 'Operación y registros', title: 'Historial de auditorías' },
+    produccion:    { group: 'Operación y registros', title: 'Producción diaria' },
+    productos:     { group: 'Catálogo y sistema', title: 'Catálogo de productos' },
+    restricciones: { group: 'Catálogo y sistema', title: 'Restricciones de escaneo' },
+    admins:        { group: 'Catálogo y sistema', title: 'Administradores del almacén' },
+    bitacora:      { group: 'Catálogo y sistema', title: 'Bitácora de actividad' }
+  };
+
   function applyAdminTabVisibility(){
     document.querySelectorAll('#screenAdmin .tab-btn[data-role]').forEach(btn => {
       const role = btn.getAttribute('data-role');
@@ -3529,6 +3939,14 @@
     });
     const prodBtn = document.getElementById('tabBtnProduccion');
     if(prodBtn) prodBtn.hidden = !(almacenHasRole('auditoria') && ALMACEN_ID === ALMACEN_SUR_ID);
+
+    document.querySelectorAll('#screenAdmin .admin-mod-group').forEach(grp => {
+      const visibleBtns = grp.querySelectorAll('.tab-btn:not([hidden])');
+      grp.hidden = visibleBtns.length === 0;
+    });
+
+    const almBadge = document.getElementById('adminHeaderAlmacenBadge');
+    if(almBadge) almBadge.textContent = currentAlmacenName() || 'Panel Admin';
   }
 
   function firstAvailableAdminTab(){
@@ -3557,6 +3975,12 @@
       if(btn) btn.classList.toggle('active', t === tab);
       if(panel) panel.style.display = (t === tab) ? 'block' : 'none';
     });
+    const meta = ADMIN_TAB_META[tab] || { group: 'Módulo activo', title: 'Administración' };
+    const grpEl = document.getElementById('adminModuleHeaderGroup');
+    const ttlEl = document.getElementById('adminModuleHeaderTitle');
+    if(grpEl) grpEl.textContent = meta.group;
+    if(ttlEl) ttlEl.textContent = meta.title;
+    if(tab === 'dnis') loadDnisList();
     if(tab === 'registros') loadRegistros();
     if(tab === 'auditores') loadAuditoresList();
     if(tab === 'productos'){ ensureProductsLoaded(true).then(renderAdminProductsList); }
