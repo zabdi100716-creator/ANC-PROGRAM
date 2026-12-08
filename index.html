@@ -1125,6 +1125,70 @@
     border-color: var(--teal);
     background: #EFF6FF;
   }
+
+  /* Tarjeta superior de Última Carga */
+  .na-last-load-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-left: 4.5px solid var(--teal);
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .na-last-load-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .na-last-load-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .na-last-load-main {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .na-last-load-ago {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    background: #DBEAFE;
+    color: #1D4ED8;
+    padding: 4px 9px;
+    border-radius: 999px;
+  }
+  .na-last-load-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+  .na-last-load-chip {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 3px 8px;
+  }
+  .na-last-load-chip strong {
+    color: var(--ink);
+  }
 </style>
 </head>
 <body>
@@ -1689,7 +1753,22 @@
     </div>
     <p class="eyebrow">Control WMS</p>
     <h1>No asignado</h1>
-    <p class="sub">Dashboard de avance, carga de Excel y gestión de pendientes.</p>
+    <p class="sub" style="margin-bottom:16px;">Dashboard de avance, carga de Excel y gestión de pendientes.</p>
+
+    <!-- Tarjeta: Última carga en el sistema -->
+    <div class="na-last-load-card" id="naUltimaCargaCard">
+      <div class="na-last-load-top">
+        <div>
+          <div class="na-last-load-label">
+            <span style="width:7px;height:7px;border-radius:50%;background:var(--teal);display:inline-block;"></span>
+            Última carga en el sistema
+          </div>
+          <div class="na-last-load-main" id="naUltimaCargaFecha">Consultando...</div>
+        </div>
+        <span class="na-last-load-ago" id="naUltimaCargaAgo">—</span>
+      </div>
+      <div class="na-last-load-chips" id="naUltimaCargaDetalle"></div>
+    </div>
 
     <!-- Caja de carga Excel -->
     <div class="na-upload-box">
@@ -5115,14 +5194,80 @@
     return resumen;
   }
 
+  function naParseFechaCargaUtc(raw){
+    if(!raw) return null;
+    const s = String(raw).trim();
+    if(!s) return null;
+    const iso = /Z$|[+-]\d{2}:?\d{2}$/.test(s) ? s : (s.replace(' ', 'T') + 'Z');
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function naTiempoRelativo(fecha){
+    if(!fecha) return 'Sin cargas';
+    const diffMs = Math.max(0, Date.now() - fecha.getTime());
+    const min = Math.floor(diffMs / 60000);
+    if(min < 1) return 'Hace instantes';
+    if(min < 60) return `Hace ${min} min`;
+    const horas = Math.floor(min / 60);
+    const remMin = min % 60;
+    if(horas < 24) return remMin > 0 ? `Hace ${horas} h ${remMin} min` : `Hace ${horas} h`;
+    const dias = Math.floor(horas / 24);
+    return dias === 1 ? 'Hace 1 día' : `Hace ${dias} días`;
+  }
+
+  function naRenderUltimaCarga(cargas){
+    const mainEl = document.getElementById('naUltimaCargaFecha');
+    const agoEl = document.getElementById('naUltimaCargaAgo');
+    const detEl = document.getElementById('naUltimaCargaDetalle');
+    if(!mainEl || !agoEl || !detEl) return;
+
+    const modulos = [
+      { key: 'PEDIDOS', label: 'Pedidos' },
+      { key: 'LPNS', label: 'LPNS' },
+      { key: 'INVENTARIO', label: 'Inventario' }
+    ];
+
+    let maxDate = null;
+    const chipsHtml = [];
+
+    modulos.forEach(m => {
+      const row = (cargas || []).find(c => c.tipo_modulo === m.key);
+      const dt = row ? naParseFechaCargaUtc(row.fecha_carga) : null;
+      if(dt && (!maxDate || dt > maxDate)) maxDate = dt;
+
+      if(dt){
+        const corto = dt.toLocaleString('es-PE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hour12:true });
+        const title = `${row.nombre_archivo || m.label} (${Number(row.total_registros || 0).toLocaleString('es-PE')} reg.)`;
+        chipsHtml.push(`<span class="na-last-load-chip" title="${escapeHtml(title)}"><strong>${m.label}:</strong> ${escapeHtml(corto)}</span>`);
+      } else {
+        chipsHtml.push(`<span class="na-last-load-chip"><strong>${m.label}:</strong> Sin carga</span>`);
+      }
+    });
+
+    if(!maxDate){
+      mainEl.textContent = 'Aún no hay cargas activas';
+      agoEl.textContent = 'Sin datos';
+    } else {
+      mainEl.textContent = maxDate.toLocaleString('es-PE', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+      agoEl.textContent = naTiempoRelativo(maxDate);
+    }
+    detEl.innerHTML = chipsHtml.join('');
+  }
+
   async function naCargarDatos(force = false){
     try{
       const { data: cargas, error: errC } = await sb
         .from('na_cargas')
-        .select('id, tipo_modulo')
+        .select('id, tipo_modulo, nombre_archivo, total_registros, fecha_carga')
         .eq('activo', true)
         .order('id', { ascending: false });
       if(errC) throw errC;
+
+      naRenderUltimaCarga(cargas || []);
 
       const idPed = cargas?.find(c => c.tipo_modulo === 'PEDIDOS')?.id || 0;
       const idInv = cargas?.find(c => c.tipo_modulo === 'INVENTARIO')?.id || 0;
@@ -5691,28 +5836,60 @@ function naGetPedidosFiltrados(){
     const pasillo = document.getElementById('naFiltroPasillo').value;
     const esDrop = naEsFiltroDrop(pasillo);
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: esDrop ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
     const fechaHoy = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
     const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos) || 0), 0);
     const totalDrop = esDrop ? rows.reduce((s, r) => s + (Number(r.bultos_drop) || 0), 0) : 0;
     const maxFecha = naGetMaxFechaPedidos();
+    const marginX = esDrop ? 10 : 14;
 
-    doc.setFontSize(14);
-    doc.text(`Hoja de Trabajo - No Asignado (${esDrop ? pasillo : 'Pasillo: ' + pasillo})`, 14, 14);
-    doc.setFontSize(9);
+    doc.setFontSize(13.5);
+    doc.text(`Hoja de Trabajo - No Asignado (${esDrop ? pasillo : 'Pasillo: ' + pasillo})`, marginX, 14);
+    doc.setFontSize(8.5);
     doc.text(
       esDrop
-        ? `Generado: ${fechaHoy}   |   SKUs: ${rows.length}   |   Total No Asig: ${totalBultos.toFixed(2)}   |   Total en Drop: ${totalDrop.toFixed(2)}`
+        ? `Generado: ${fechaHoy}  |  SKUs: ${rows.length}  |  Total No Asig: ${totalBultos.toFixed(2)}  |  Total en Drop: ${totalDrop.toFixed(2)}`
         : `Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos.toFixed(2)}`,
-      14, 20
+      marginX, 20
     );
 
     doc.autoTable({
       startY: 24,
+      margin: { left: marginX, right: marginX },
+      rowPageBreak: 'avoid',
       theme: 'grid',
-      styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [15, 15, 15], lineColor: [180, 180, 180], lineWidth: 0.2 },
-      headStyles: { fillColor: [29, 78, 216], textColor: [255, 255, 255] },
+      styles: esDrop
+        ? {
+            fontSize: 7.8,
+            cellPadding: { top: 3.6, right: 2, bottom: 3.6, left: 2 },
+            minCellHeight: 12.5,
+            valign: 'middle',
+            overflow: 'linebreak',
+            textColor: [15, 15, 15],
+            lineColor: [175, 175, 175],
+            lineWidth: 0.2
+          }
+        : {
+            fontSize: 8.5,
+            cellPadding: 2.6,
+            valign: 'middle',
+            textColor: [15, 15, 15],
+            lineColor: [180, 180, 180],
+            lineWidth: 0.2
+          },
+      headStyles: { fillColor: [29, 78, 216], textColor: [255, 255, 255], valign: 'middle' },
+      columnStyles: esDrop
+        ? {
+            0: { cellWidth: 19 },
+            1: { cellWidth: 27 },
+            2: { cellWidth: 25 },
+            3: { cellWidth: 49 },
+            4: { cellWidth: 15, halign: 'right' },
+            5: { cellWidth: 15, halign: 'right' },
+            6: { cellWidth: 40, valign: 'middle' }
+          }
+        : {},
       didParseCell: function(data){
         if(data.section === 'body'){
           const row = rows[data.row.index];
@@ -5722,7 +5899,7 @@ function naGetPedidosFiltrados(){
         }
       },
       head: esDrop
-        ? [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos No Asig', 'Bultos en Drop', 'LPNs']]
+        ? [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'No Asig', 'En Drop', 'LPNs']]
         : [['Fecha', 'Ubicación', 'Producto', 'Descripción', 'Bultos']],
       body: esDrop
         ? rows.map(r => [
@@ -5732,7 +5909,9 @@ function naGetPedidosFiltrados(){
             r.descripcion || '',
             Number(r.bultos || 0).toFixed(2),
             Number(r.bultos_drop || 0).toFixed(2),
-            `${r.cant_lpns} (${r.lpns.slice(0, 4).join(', ')}${r.lpns.length > 4 ? '...' : ''})`
+            r.lpns && r.lpns.length
+              ? `${r.cant_lpns} LPN${r.cant_lpns === 1 ? '' : 's'}:\n${r.lpns.join('\n')}`
+              : String(r.cant_lpns || 0)
           ])
         : rows.map(r => [
             r.fecha_orden || '',
