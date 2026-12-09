@@ -19,6 +19,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   :root{
     --paper:#F3F7FC;
@@ -1539,6 +1541,437 @@
     color: var(--ink);
   }
 
+  /* ============ TABLERO EJECUTIVO, GRÁFICOS Y PRINT (TRABAJAR) ============ */
+  .na-trab-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .na-trab-toolbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+  .na-trab-toolbar-left select {
+    flex: 1 1 210px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid #94A3B8;
+    background: #F8FAFC;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    outline: none;
+  }
+  .na-trab-toolbar-left select:focus {
+    background: var(--white);
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, .14);
+  }
+  .na-trab-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+  .btn-print-exec {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .12s ease, background .15s;
+  }
+  .btn-print-exec:hover {
+    background: #1E293B;
+  }
+  .btn-print-exec:active {
+    transform: scale(.97);
+  }
+  .btn-print-exec svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .na-trab-capture-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .na-trab-exec-banner {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+    color: var(--white);
+    border-radius: 14px;
+    padding: 15px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    border: 1.5px solid var(--ink);
+  }
+  .na-trab-exec-eyebrow {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #93C5FD;
+    margin-bottom: 3px;
+  }
+  .na-trab-exec-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.2;
+    color: var(--white);
+  }
+  .na-trab-exec-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .na-trab-pill {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3.5px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #EFF6FF;
+    border: 1px solid rgba(255, 255, 255, .24);
+  }
+  .na-trab-pill.highlight {
+    background: #DBEAFE;
+    color: #1E3A8A;
+    border-color: #93C5FD;
+  }
+  .na-trab-exec-meta {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    color: #CBD5E1;
+    line-height: 1.45;
+  }
+  .na-trab-exec-meta strong {
+    color: var(--white);
+  }
+
+  .na-trab-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .na-trab-kpi-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 12px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .na-trab-kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--teal);
+  }
+  .na-trab-kpi-card.kpi-drop::before { background: #0D9488; }
+  .na-trab-kpi-card.kpi-stock::before { background: #2563EB; }
+  .na-trab-kpi-card.kpi-crit::before { background: var(--danger); }
+  .na-trab-kpi-lbl {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--ink-soft);
+  }
+  .na-trab-kpi-num {
+    font-size: clamp(19px, 3vw, 24px);
+    font-weight: 800;
+    color: var(--ink);
+    margin: 4px 0 2px;
+    line-height: 1.1;
+  }
+  .na-trab-kpi-card.kpi-drop .na-trab-kpi-num { color: #0F766E; }
+  .na-trab-kpi-card.kpi-stock .na-trab-kpi-num { color: var(--teal); }
+  .na-trab-kpi-card.kpi-crit .na-trab-kpi-num { color: var(--danger); }
+  .na-trab-kpi-sub {
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.25;
+  }
+
+  .na-trab-charts-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1.15fr 0.9fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .na-chart-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .na-chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .na-chart-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.25;
+  }
+  .na-chart-sub {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin: 2px 0 0;
+  }
+  .na-chart-tag {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #EFF6FF;
+    color: var(--teal);
+    border: 1px solid #BFDBFE;
+    white-space: nowrap;
+  }
+  .na-chart-canvas-box {
+    position: relative;
+    width: 100%;
+    height: 225px;
+  }
+  .na-chart-canvas-box.doughnut-box {
+    height: 175px;
+  }
+
+  .na-drop-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 11px;
+    border-top: 1px dashed var(--line);
+  }
+  .na-drop-mini-table th,
+  .na-drop-mini-table td {
+    padding: 5px 4px;
+    text-align: left;
+    border-bottom: 1px solid #EEF2F7;
+  }
+  .na-drop-mini-table th {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .na-drop-mini-table td.num,
+  .na-drop-mini-table th.num {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace !important;
+  }
+  .na-drop-mini-row {
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .na-drop-mini-row:hover { background: #F8FAFC; }
+  .na-drop-mini-row.active { background: #EFF6FF; }
+  .na-cov-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .na-cov-ok { background: #DCFCE7; color: #166534; }
+  .na-cov-part { background: #FEF3C7; color: #92400E; }
+  .na-cov-empty { background: #F1F5F9; color: #64748B; }
+
+  .na-sem-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .na-sem-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .na-sem-item-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .na-sem-item-right {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .na-sem-item-pct {
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
+  .na-trab-table-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .na-trab-table-badge {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    font-weight: 700;
+    background: #EFF6FF;
+    color: var(--teal);
+    border: 1px solid #BFDBFE;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  /* Modal de Vista Previa de Print / Captura */
+  .na-print-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .na-print-mode-btn {
+    flex: 1 1 150px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #94A3B8;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+  }
+  .na-print-mode-btn.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: var(--white);
+  }
+  .na-print-preview-box {
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    background: #CBD5E1;
+    max-height: clamp(260px, 56vh, 62vh);
+    overflow: auto;
+    padding: 12px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .na-print-preview-box img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .22);
+    display: block;
+  }
+  .na-print-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .na-print-actions button {
+    flex: 1 1 150px;
+    justify-content: center;
+  }
+
+  /* Responsive para el tablero de Trabajar */
+  @media (max-width: 980px) {
+    .na-trab-charts-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .na-trab-charts-grid .na-chart-card:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 720px) {
+    .na-trab-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .na-trab-charts-grid {
+      grid-template-columns: 1fr;
+    }
+    .na-trab-exec-meta {
+      text-align: left;
+    }
+  }
+  @media (max-width: 600px) {
+    .na-trab-toolbar-left,
+    .na-trab-toolbar-actions {
+      width: 100%;
+    }
+    .na-trab-toolbar-actions button {
+      flex: 1 1 calc(50% - 4px);
+      text-align: center;
+    }
+    .na-trab-toolbar-actions .btn-print-exec {
+      flex: 1 1 100%;
+    }
+  }
+  @media (max-width: 360px) {
+    .na-trab-kpis {
+      grid-template-columns: 1fr;
+    }
+  }
+
   /* ============ CAMPOS DE ACCESO (DNI Y LOGIN ADMIN) ============ */
   .auth-card {
     background: var(--white);
@@ -2591,28 +3024,146 @@
 
     <!-- 5. Trabajar -->
     <div id="naPanel-trabajar" class="na-panel" style="display:none;">
-      <p class="section-title" style="margin-top:0;">Total de Bultos por Pasillo </p>
-      <div id="naResumenPasillos" class="na-pasillo-grid"></div>
-
-      <p class="section-title" style="margin-top:14px;">Ubicaciones DROP (SKUs con Bultos No Asignados)</p>
-      <div id="naResumenDrops" class="na-pasillo-grid"></div>
-
-      <div class="filter-row">
-        <select id="naFiltroPasillo" onchange="naRenderTrabajar()">
-          <option value="TODOS">Todos los pasillos</option>
-        </select>
-        <button class="btn-small" onclick="naExportarTrabajarPDF()">Exportar PDF</button>
-        <button class="btn-outline" onclick="naExportarTrabajar()">Descargar Excel</button>
+      <div class="na-trab-toolbar">
+        <div class="na-trab-toolbar-left">
+          <select id="naFiltroPasillo" onchange="naRenderTrabajar()">
+            <option value="TODOS">Todos los pasillos</option>
+          </select>
+          <button type="button" class="btn-outline" id="naBtnToggleCharts" onclick="naToggleTrabajarCharts()">📊 Ocultar gráficos</button>
+        </div>
+        <div class="na-trab-toolbar-actions">
+          <button type="button" class="btn-print-exec" onclick="naAbrirModalPrintTrabajar()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Sacar Print
+          </button>
+          <button type="button" class="btn-small" onclick="naExportarTrabajarPDF()">Exportar PDF</button>
+          <button type="button" class="btn-outline" onclick="naExportarTrabajar()">Descargar Excel</button>
+        </div>
       </div>
-      <div class="na-table-wrap">
-        <table class="na-table" id="naTablaTrabajar">
-          <thead id="naTablaTrabajarHead">
-            <tr>
-              <th>Fecha</th><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+
+      <!-- Zona capturable / imprimible en alta definición -->
+      <div id="naTrabajarCaptureArea" class="na-trab-capture-zone">
+        <div class="na-trab-exec-banner">
+          <div>
+            <div class="na-trab-exec-eyebrow">Control Operativo WMS · Solo Bultos Enteros</div>
+            <h2 class="na-trab-exec-title">Tablero de Mercadería por Trabajar</h2>
+            <div class="na-trab-exec-badges">
+              <span class="na-trab-pill highlight" id="naTrabActiveFilterBadge">Vista: Todos los pasillos</span>
+              <span class="na-trab-pill" id="naTrabActiveCountBadge">0 registros</span>
+            </div>
+          </div>
+          <div class="na-trab-exec-meta" id="naTrabExecMeta">
+            <div>Última carga: <strong>—</strong></div>
+            <div>Corte de orden: <strong>—</strong></div>
+          </div>
+        </div>
+
+        <!-- KPIs Ejecutivos (100% números enteros) -->
+        <div class="na-trab-kpis" id="naTrabSummarySection">
+          <div class="na-trab-kpi-card">
+            <div class="na-trab-kpi-lbl">Bultos en Pasillos</div>
+            <div class="na-trab-kpi-num" id="naTrabKpiPasillos">0</div>
+            <div class="na-trab-kpi-sub" id="naTrabKpiPasillosSub">0 pasillos activos</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-drop">
+            <div class="na-trab-kpi-lbl">No Asig. con Stock DROP</div>
+            <div class="na-trab-kpi-num" id="naTrabKpiDropNoAsig">0</div>
+            <div class="na-trab-kpi-sub" id="naTrabKpiDropNoAsigSub">0 SKUs en ubicaciones DROP</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-stock">
+            <div class="na-trab-kpi-lbl">Bultos Enteros en DROP</div>
+            <div class="na-trab-kpi-num" id="naTrabKpiDropStock">0</div>
+            <div class="na-trab-kpi-sub" id="naTrabKpiDropStockSub">0 LPNs enteros disponibles</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-crit">
+            <div class="na-trab-kpi-lbl">Prioridad Crítica (≥2 días)</div>
+            <div class="na-trab-kpi-num" id="naTrabKpiCriticos">0</div>
+            <div class="na-trab-kpi-sub" id="naTrabKpiCriticosSub">0% de la vista actual</div>
+          </div>
+        </div>
+
+        <!-- Panel de 3 Gráficos Profesionales -->
+        <div class="na-trab-charts-grid" id="naTrabChartsWrap">
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Carga de Bultos por Pasillo</p>
+                <p class="na-chart-sub">Top pasillos físicos con stock entero (clic para filtrar)</p>
+              </div>
+              <span class="na-chart-tag">Pasillos</span>
+            </div>
+            <div class="na-chart-canvas-box">
+              <canvas id="naChartPasillos"></canvas>
+            </div>
+          </div>
+
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Demanda vs. Stock en DROPs</p>
+                <p class="na-chart-sub">Bultos No Asignados vs. Bultos Enteros en Drop</p>
+              </div>
+              <span class="na-chart-tag">DROPs</span>
+            </div>
+            <div class="na-chart-canvas-box" style="height:155px;">
+              <canvas id="naChartDrops"></canvas>
+            </div>
+            <table class="na-drop-mini-table" id="naDropMiniTable">
+              <thead>
+                <tr>
+                  <th>Ubicación</th>
+                  <th class="num">SKUs</th>
+                  <th class="num">No Asig</th>
+                  <th class="num">En Drop</th>
+                  <th class="num">Estado</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Semáforo de Antigüedad</p>
+                <p class="na-chart-sub" id="naChartSemSub">Prioridad de bultos en vista actual</p>
+              </div>
+              <span class="na-chart-tag">Prioridad</span>
+            </div>
+            <div class="na-chart-canvas-box doughnut-box">
+              <canvas id="naChartSemaforo"></canvas>
+            </div>
+            <div class="na-sem-breakdown" id="naSemaforoBreakdown"></div>
+          </div>
+        </div>
+
+        <!-- Tarjetas interactivas por Pasillo y DROP -->
+        <div id="naTrabCardsSection">
+          <p class="section-title" style="margin-top:0;">Total de Bultos Enteros por Pasillo</p>
+          <div id="naResumenPasillos" class="na-pasillo-grid"></div>
+
+          <p class="section-title" style="margin-top:12px;">Ubicaciones DROP (SKUs con Bultos Enteros No Asignados)</p>
+          <div id="naResumenDrops" class="na-pasillo-grid" style="margin-bottom:0;"></div>
+        </div>
+
+        <!-- Tabla operativa detallada -->
+        <div id="naTrabTableSection">
+          <div class="na-trab-table-header">
+            <p class="section-title" id="naTrabTableTitle" style="margin:0;">Detalle de Mercadería por Trabajar</p>
+            <span class="na-trab-table-badge" id="naTrabTableBadge">0 registros</span>
+          </div>
+          <div class="na-table-wrap" style="margin-bottom:0;">
+            <table class="na-table" id="naTablaTrabajar">
+              <thead id="naTablaTrabajarHead">
+                <tr>
+                  <th>Fecha</th><th>Ubicación</th><th>Producto</th><th>Descripción</th><th>Bultos</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="naTrabPrintTruncNote" class="hint" style="display:none; margin-top:8px; font-weight:600;"></div>
+        </div>
       </div>
     </div>
 
@@ -2727,6 +3278,34 @@
     <div class="modal-actions">
       <button class="btn-outline" onclick="naCerrarPreviewPDF()">Cancelar</button>
       <button class="send-btn" onclick="naConfirmarDescargaPDF()">Confirmar y descargar PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Vista Previa y Captura de Print HD (Trabajar) -->
+<div class="modal-backdrop" id="naPrintModal">
+  <div class="modal-card modal-card-wide">
+    <div class="screen-topbar" style="margin-bottom:8px;">
+      <p class="modal-title" id="naPrintModalTitle" style="margin:0;">Vista previa de Print · Trabajar</p>
+      <button class="btn-outline" onclick="naCerrarModalPrintTrabajar()" style="padding:6px 11px;">✕</button>
+    </div>
+    <p id="naPrintModalSub" style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">Elige el formato de captura para copiar a WhatsApp/correo, descargar en PNG HD o imprimir.</p>
+
+    <div class="na-print-modes">
+      <button type="button" class="na-print-mode-btn active" id="naPrintMode-completo" onclick="naCambiarModoPrintTrabajar('completo')">Reporte Completo (Gráficos + Tabla)</button>
+      <button type="button" class="na-print-mode-btn" id="naPrintMode-ejecutivo" onclick="naCambiarModoPrintTrabajar('ejecutivo')">Resumen Ejecutivo (KPIs + Gráficos)</button>
+      <button type="button" class="na-print-mode-btn" id="naPrintMode-tabla" onclick="naCambiarModoPrintTrabajar('tabla')">Solo Tabla Actual</button>
+    </div>
+
+    <div class="na-print-preview-box" id="naPrintPreviewBox">
+      <div class="empty-state" style="color:var(--ink);"><span class="loading-dot"></span> Generando captura en alta definición...</div>
+    </div>
+
+    <div class="na-print-actions">
+      <button type="button" class="btn-outline" onclick="naCerrarModalPrintTrabajar()">Cerrar</button>
+      <button type="button" class="btn-outline" onclick="naImprimirCapturaTrabajar()">🖨️ Imprimir</button>
+      <button type="button" class="btn-small" onclick="naDescargarCapturaTrabajar()">⬇️ Descargar PNG</button>
+      <button type="button" class="send-btn" style="flex:1.4 1 190px; padding:12px 16px; font-size:14px;" onclick="naCopiarCapturaTrabajar()">📋 Copiar Print (Ctrl+V)</button>
     </div>
   </div>
 </div>
@@ -6220,13 +6799,23 @@
     naRenderTrabajar();
   }
 
+  function naEsBultoEntero(val){
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 && Number.isInteger(n);
+  }
+
+  function naFmtEntero(val){
+    return Math.round(Number(val) || 0).toLocaleString('es-PE');
+  }
+
   function naGetSkusPendientesMap(){
     const byProd = new Map();
     const byAlt = new Map();
 
+    // En Trabajar (incluyendo DROPs) solo entran bultos enteros; los decimales van a Pedido por Cancelar -> Fraccionados
     (naCache.pedidos || []).forEach(r => {
-      const b = Number(r.bultos_no_asig) || 0;
-      if(b <= 0) return;
+      if(r.detalle !== 'Es entero' || !naEsBultoEntero(r.bultos_no_asig)) return;
+      const b = Math.round(Number(r.bultos_no_asig));
       const prod = String(r.producto || '').trim();
       if(!prod) return;
 
@@ -6250,9 +6839,9 @@
       if(alt && !byAlt.has(alt)) byAlt.set(alt, prod);
     });
 
-    // Descarta acumulados que redondeen a 0.00
     for(const [k, v] of byProd.entries()){
-      if(!(v.bultos_no_asig > 0 && Number(v.bultos_no_asig.toFixed(2)) > 0)){
+      v.bultos_no_asig = Math.round(v.bultos_no_asig);
+      if(!(v.bultos_no_asig >= 1)){
         byProd.delete(k);
       }
     }
@@ -6269,8 +6858,9 @@
       if(!grupo) return;
       if(dropKey && grupo !== dropKey) return;
 
-      const bDrop = Number(l.bultos) || 0;
-      if(bDrop <= 0) return;
+      // Solo LPNs con bultos enteros en ubicaciones DROP
+      if(!naEsBultoEntero(l.bultos)) return;
+      const bDrop = Math.round(Number(l.bultos));
 
       const prodLpn = String(l.producto || '').trim();
       const altLpn = String(l.producto_alt || '').trim();
@@ -6286,7 +6876,7 @@
           ubicaciones_set: new Set(),
           producto: skuInfo.producto,
           descripcion: skuInfo.descripcion || l.descripcion || '',
-          bultos: skuInfo.bultos_no_asig,
+          bultos: Math.round(skuInfo.bultos_no_asig),
           bultos_drop: 0,
           lpns_set: new Set()
         };
@@ -6299,7 +6889,6 @@
     });
 
     return Object.values(map)
-      .filter(x => x.bultos > 0 && Number(x.bultos.toFixed(2)) > 0 && x.bultos_drop > 0 && Number(x.bultos_drop.toFixed(2)) > 0)
       .map(x => ({
         es_drop: true,
         drop_grupo: x.drop_grupo,
@@ -6307,11 +6896,12 @@
         ubicaciones: [...x.ubicaciones_set].join(', ') || x.drop_grupo,
         producto: x.producto,
         descripcion: x.descripcion,
-        bultos: x.bultos,
-        bultos_drop: x.bultos_drop,
+        bultos: Math.round(x.bultos),
+        bultos_drop: Math.round(x.bultos_drop),
         cant_lpns: x.lpns_set.size,
         lpns: [...x.lpns_set]
       }))
+      .filter(x => x.bultos >= 1 && x.bultos_drop >= 1)
       .sort((a, b) => (b.bultos - a.bultos) || String(a.producto).localeCompare(String(b.producto), undefined, { numeric: true }));
   }
 
@@ -6341,9 +6931,9 @@
  function naGetTrabajarBase(){
     return naCache.pedidos.filter(r =>
       r.detalle === 'Es entero' &&
+      naEsBultoEntero(r.bultos_no_asig) &&
       Number(r.stock_num) > 0 &&
-      r.ubicaciones !== 'DROPS' &&
-      (Number(r.bultos_no_asig) || 0) > 0
+      r.ubicaciones !== 'DROPS'
     );
   }
 
@@ -6358,8 +6948,8 @@
       const pRow = naExtraerPasillo(r);
       return (pasillo === 'TODOS' || pRow === pasillo);
     }).forEach(r => {
-      const b = Number(r.bultos_no_asig) || 0;
-      if(b <= 0) return;
+      const b = Math.round(Number(r.bultos_no_asig) || 0);
+      if(b < 1) return;
       const k = `${r.ubicaciones}|${r.producto}`;
       if(!map[k]){
         map[k] = {
@@ -6379,10 +6969,60 @@
 
     // Excluye registros en 0 y ordena estrictamente por UBICACIÓN (orden natural)
     return Object.values(map)
-      .filter(x => x.bultos > 0 && Number(x.bultos.toFixed(2)) > 0)
+      .map(x => ({ ...x, bultos: Math.round(x.bultos) }))
+      .filter(x => x.bultos >= 1)
       .sort((a, b) =>
         String(a.ubicaciones || '').localeCompare(String(b.ubicaciones || ''), undefined, { numeric: true, sensitivity: 'base' })
       );
+  }
+
+  let naCharts = { pasillos: null, drops: null, semaforo: null };
+  let naTrabajarChartsVisible = true;
+  let naPrintModoActual = 'completo';
+  let naPrintState = { blob: null, url: null, dataUrl: null, filename: 'print-trabajar.png' };
+
+  function naToggleTrabajarCharts(){
+    naTrabajarChartsVisible = !naTrabajarChartsVisible;
+    const wrap = document.getElementById('naTrabChartsWrap');
+    const btn = document.getElementById('naBtnToggleCharts');
+    if(wrap) wrap.style.display = naTrabajarChartsVisible ? '' : 'none';
+    if(btn) btn.textContent = naTrabajarChartsVisible ? '📊 Ocultar gráficos' : '📊 Mostrar gráficos';
+    if(naTrabajarChartsVisible){
+      naRenderTrabajarAnalytics();
+    }
+  }
+
+  function naGetPasillosSummaryList(){
+    const map = {};
+    naGetTrabajarBase().forEach(r => {
+      const b = Math.round(Number(r.bultos_no_asig) || 0);
+      if(b < 1) return;
+      const p = naExtraerPasillo(r);
+      if(!map[p]) map[p] = { pasillo: p, bultos: 0, lineas: 0 };
+      map[p].bultos += b;
+      map[p].lineas += 1;
+    });
+    return Object.values(map)
+      .filter(item => Math.round(item.bultos) >= 1)
+      .sort((a, b) => b.bultos - a.bultos);
+  }
+
+  function naGetDropsSummaryList(){
+    return NA_DROP_GRUPOS.map(g => {
+      const rows = naGetDropTrabajarRows(g.key);
+      const totalNoAsig = rows.reduce((s, r) => s + Math.round(r.bultos), 0);
+      const totalDrop = rows.reduce((s, r) => s + Math.round(r.bultos_drop), 0);
+      const totalLpns = rows.reduce((s, r) => s + r.cant_lpns, 0);
+      return {
+        key: g.key,
+        shortLabel: g.key.replace(/^DROP\s+/i, ''),
+        skus: rows.length,
+        noAsig: totalNoAsig,
+        enDrop: totalDrop,
+        lpns: totalLpns,
+        rows
+      };
+    });
   }
 
   function naRenderResumenPasillosTrabajar(){
@@ -6390,46 +7030,392 @@
     const contDrops = document.getElementById('naResumenDrops');
     const pasilloActivo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
 
+    const listaPasillos = naGetPasillosSummaryList();
     if(cont){
-      const map = {};
-      naGetTrabajarBase().forEach(r => {
-        const b = Number(r.bultos_no_asig) || 0;
-        if(b <= 0) return;
-        const p = naExtraerPasillo(r);
-        if(!map[p]) map[p] = { pasillo: p, bultos: 0, lineas: 0 };
-        map[p].bultos += b;
-        map[p].lineas += 1;
-      });
-
-      const lista = Object.values(map)
-        .filter(item => item.bultos > 0 && Number(item.bultos.toFixed(2)) > 0)
-        .sort((a, b) => b.bultos - a.bultos);
-
-      cont.innerHTML = lista.length ? lista.map(item => `
+      cont.innerHTML = listaPasillos.length ? listaPasillos.map(item => `
         <div class="na-pasillo-card ${pasilloActivo === item.pasillo ? 'active' : ''}"
              onclick="naSeleccionarFiltroTrabajar('${escapeHtml(item.pasillo)}')">
           <div class="na-pasillo-name">${escapeHtml(item.pasillo)}</div>
-          <div class="na-pasillo-val">${item.bultos.toFixed(2)} <span style="font-size:11px;font-weight:600;">bultos</span></div>
+          <div class="na-pasillo-val">${naFmtEntero(item.bultos)} <span style="font-size:11px;font-weight:600;">bultos</span></div>
           <div class="na-pasillo-sub">${item.lineas} líneas</div>
         </div>
       `).join('') : '<div class="na-pasillo-sub">Sin pasillos pendientes en este corte.</div>';
     }
 
+    const listaDrops = naGetDropsSummaryList();
     if(contDrops){
-      contDrops.innerHTML = NA_DROP_GRUPOS.map(g => {
-        const rows = naGetDropTrabajarRows(g.key);
-        const totalNoAsig = rows.reduce((s, r) => s + r.bultos, 0);
-        const totalDrop = rows.reduce((s, r) => s + r.bultos_drop, 0);
-        const totalLpns = rows.reduce((s, r) => s + r.cant_lpns, 0);
-        return `
-          <div class="na-pasillo-card na-drop-card ${pasilloActivo === g.key ? 'active' : ''}"
-               onclick="naSeleccionarFiltroTrabajar('${escapeHtml(g.key)}')">
-            <div class="na-pasillo-name">${escapeHtml(g.key)}</div>
-            <div class="na-pasillo-val">${totalDrop.toFixed(2)} <span style="font-size:11px;font-weight:600;">en drop</span></div>
-            <div class="na-pasillo-sub">No asig: <strong>${totalNoAsig.toFixed(2)}</strong> · ${rows.length} SKUs (${totalLpns} LPNs)</div>
-          </div>
-        `;
+      contDrops.innerHTML = listaDrops.map(d => `
+        <div class="na-pasillo-card na-drop-card ${pasilloActivo === d.key ? 'active' : ''}"
+             onclick="naSeleccionarFiltroTrabajar('${escapeHtml(d.key)}')">
+          <div class="na-pasillo-name">${escapeHtml(d.key)}</div>
+          <div class="na-pasillo-val">${naFmtEntero(d.enDrop)} <span style="font-size:11px;font-weight:600;">en drop</span></div>
+          <div class="na-pasillo-sub">No asig: <strong>${naFmtEntero(d.noAsig)}</strong> · ${d.skus} SKUs (${naFmtEntero(d.lpns)} LPNs)</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function naDestroyCharts(){
+    Object.keys(naCharts).forEach(k => {
+      if(naCharts[k]){
+        try{ naCharts[k].destroy(); }catch(_){}
+        naCharts[k] = null;
+      }
+    });
+  }
+
+  function naRenderTrabajarAnalytics(noAnim = false){
+    const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+    const esDrop = naEsFiltroDrop(pasillo);
+    const maxFecha = naGetMaxFechaPedidos();
+    const activeRows = naGetTrabajarRows();
+    const pasillosList = naGetPasillosSummaryList();
+    const dropsList = naGetDropsSummaryList();
+
+    // 1. Totales ejecutivos globales (100% enteros)
+    const totalPasillosBultos = pasillosList.reduce((s, p) => s + Math.round(p.bultos), 0);
+    const totalPasillosLineas = pasillosList.reduce((s, p) => s + p.lineas, 0);
+
+    const uniqueDropSkuMap = new Map();
+    let totalDropStockEntero = 0;
+    let totalDropLpns = 0;
+    dropsList.forEach(d => {
+      totalDropStockEntero += d.enDrop;
+      totalDropLpns += d.lpns;
+      d.rows.forEach(r => {
+        if(!uniqueDropSkuMap.has(r.producto)){
+          uniqueDropSkuMap.set(r.producto, Math.round(r.bultos));
+        }
+      });
+    });
+    let uniqueDropNoAsigTotal = 0;
+    uniqueDropSkuMap.forEach(v => { uniqueDropNoAsigTotal += v; });
+
+    // Semáforo de la vista activa
+    let semBuckets = {
+      rojo: { bultos: 0, count: 0 },
+      amarillo: { bultos: 0, count: 0 },
+      normal: { bultos: 0, count: 0 }
+    };
+    activeRows.forEach(r => {
+      const b = Math.round(Number(r.bultos) || 0);
+      const sem = naGetSemaforo(r.fecha_orden, maxFecha);
+      const key = sem.nivel === 'rojo' ? 'rojo' : (sem.nivel === 'amarillo' ? 'amarillo' : 'normal');
+      semBuckets[key].bultos += b;
+      semBuckets[key].count += 1;
+    });
+    const totalActiveBultos = semBuckets.rojo.bultos + semBuckets.amarillo.bultos + semBuckets.normal.bultos;
+    const pctCrit = totalActiveBultos > 0 ? Math.round((semBuckets.rojo.bultos / totalActiveBultos) * 100) : 0;
+
+    // Actualiza cabecera ejecutiva y KPIs
+    const filterLabel = pasillo === 'TODOS' ? 'Todos los pasillos físicos' : (esDrop ? `Ubicación ${pasillo}` : `Pasillo ${pasillo}`);
+    const badgeFilterEl = document.getElementById('naTrabActiveFilterBadge');
+    const badgeCountEl = document.getElementById('naTrabActiveCountBadge');
+    const metaEl = document.getElementById('naTrabExecMeta');
+    if(badgeFilterEl) badgeFilterEl.textContent = `Vista: ${filterLabel}`;
+    if(badgeCountEl){
+      const totalEnDropVista = esDrop ? activeRows.reduce((s, r) => s + Math.round(r.bultos_drop || 0), 0) : 0;
+      badgeCountEl.textContent = esDrop
+        ? `${activeRows.length} SKUs · ${naFmtEntero(totalActiveBultos)} No Asig · ${naFmtEntero(totalEnDropVista)} en Drop`
+        : `${activeRows.length} registros · ${naFmtEntero(totalActiveBultos)} bultos enteros`;
+    }
+    if(metaEl){
+      const cargaTxt = document.getElementById('naUltimaCargaFecha')?.textContent || '—';
+      metaEl.innerHTML = `<div>Última carga: <strong>${escapeHtml(cargaTxt)}</strong></div><div>Corte máx. orden: <strong>${escapeHtml(maxFecha || '—')}</strong></div>`;
+    }
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+    setTxt('naTrabKpiPasillos', naFmtEntero(totalPasillosBultos));
+    setTxt('naTrabKpiPasillosSub', `${pasillosList.length} pasillos · ${naFmtEntero(totalPasillosLineas)} líneas`);
+    setTxt('naTrabKpiDropNoAsig', naFmtEntero(uniqueDropNoAsigTotal));
+    setTxt('naTrabKpiDropNoAsigSub', `${uniqueDropSkuMap.size} SKUs únicos con stock en DROP`);
+    setTxt('naTrabKpiDropStock', naFmtEntero(totalDropStockEntero));
+    setTxt('naTrabKpiDropStockSub', `${naFmtEntero(totalDropLpns)} LPNs enteros disponibles`);
+    setTxt('naTrabKpiCriticos', naFmtEntero(semBuckets.rojo.bultos));
+    setTxt('naTrabKpiCriticosSub', `${pctCrit}% de la vista actual (${semBuckets.rojo.count} reg.)`);
+
+    const tblTitleEl = document.getElementById('naTrabTableTitle');
+    const tblBadgeEl = document.getElementById('naTrabTableBadge');
+    if(tblTitleEl){
+      tblTitleEl.textContent = esDrop
+        ? `Detalle en ${pasillo} (Solo Bultos Enteros)`
+        : (pasillo === 'TODOS' ? 'Detalle de Mercadería por Trabajar (Todos los pasillos)' : `Detalle de Mercadería · Pasillo ${pasillo}`);
+    }
+    if(tblBadgeEl){
+      const totalEnDropVista = esDrop ? activeRows.reduce((s, r) => s + Math.round(r.bultos_drop || 0), 0) : 0;
+      tblBadgeEl.textContent = esDrop
+        ? `${activeRows.length} SKUs · No Asig: ${naFmtEntero(totalActiveBultos)} · En Drop: ${naFmtEntero(totalEnDropVista)}`
+        : `${activeRows.length} ubicaciones/SKUs · Total: ${naFmtEntero(totalActiveBultos)} bultos`;
+    }
+
+    // Mini tabla resumen de DROPs
+    const dropMiniTbody = document.querySelector('#naDropMiniTable tbody');
+    if(dropMiniTbody){
+      dropMiniTbody.innerHTML = dropsList.map(d => {
+        let covHtml = '<span class="na-cov-badge na-cov-empty">Sin pend.</span>';
+        if(d.noAsig > 0){
+          const pct = Math.round((d.enDrop / d.noAsig) * 100);
+          covHtml = d.enDrop >= d.noAsig
+            ? '<span class="na-cov-badge na-cov-ok">✓ Cubierto</span>'
+            : `<span class="na-cov-badge na-cov-part">${pct}% stock</span>`;
+        }
+        return `<tr class="na-drop-mini-row ${pasillo === d.key ? 'active' : ''}" onclick="naSeleccionarFiltroTrabajar('${escapeHtml(d.key)}')">
+          <td><strong>${escapeHtml(d.shortLabel)}</strong></td>
+          <td class="num">${d.skus}</td>
+          <td class="num"><strong>${naFmtEntero(d.noAsig)}</strong></td>
+          <td class="num"><strong>${naFmtEntero(d.enDrop)}</strong></td>
+          <td class="num">${covHtml}</td>
+        </tr>`;
       }).join('');
+    }
+
+    // Desglose textual del Semáforo
+    const semBreakEl = document.getElementById('naSemaforoBreakdown');
+    const semSubEl = document.getElementById('naChartSemSub');
+    if(semSubEl) semSubEl.textContent = `Distribución en: ${filterLabel}`;
+    if(semBreakEl){
+      const items = [
+        { label: 'Crítico (≥ 2 días)', dot: 'na-sem-rojo', b: semBuckets.rojo.bultos, c: semBuckets.rojo.count },
+        { label: 'Prioridad 1 día', dot: 'na-sem-amarillo', b: semBuckets.amarillo.bultos, c: semBuckets.amarillo.count },
+        { label: 'Del día (Al día)', dot: 'na-sem-verde', b: semBuckets.normal.bultos, c: semBuckets.normal.count }
+      ];
+      semBreakEl.innerHTML = items.map(it => {
+        const p = totalActiveBultos > 0 ? Math.round((it.b / totalActiveBultos) * 100) : 0;
+        return `<div class="na-sem-item">
+          <span class="na-sem-item-left"><span class="na-sem-dot ${it.dot}" style="margin-right:2px;"></span>${escapeHtml(it.label)}</span>
+          <span class="na-sem-item-right">${naFmtEntero(it.b)} bultos <span class="na-sem-item-pct">(${p}%)</span></span>
+        </div>`;
+      }).join('');
+    }
+
+    // Render de los 3 gráficos en Canvas (Chart.js)
+    if(typeof Chart === 'undefined' || !naTrabajarChartsVisible) return;
+
+    naDestroyCharts();
+    const dpr = Math.max(window.devicePixelRatio || 1, 2);
+    const animCfg = noAnim ? false : { duration: 180 };
+
+    const barLabelsPlugin = {
+      id: 'naBarLabels',
+      afterDatasetsDraw(chart){
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = "700 10.5px 'JetBrains Mono', monospace";
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          const meta = chart.getDatasetMeta(dsIdx);
+          if(meta.hidden) return;
+          const isHoriz = chart.config.options.indexAxis === 'y';
+          meta.data.forEach((bar, i) => {
+            const raw = Math.round(Number(ds.data[i]) || 0);
+            if(raw <= 0) return;
+            const txt = raw.toLocaleString('es-PE');
+            ctx.fillStyle = ds.labelColor || '#0F172A';
+            if(isHoriz){
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(txt, bar.x + 6, bar.y);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(txt, bar.x, bar.y - 4);
+            }
+          });
+        });
+        ctx.restore();
+      }
+    };
+
+    // Gráfico 1: Top Pasillos Físicos
+    const ctxPas = document.getElementById('naChartPasillos');
+    if(ctxPas){
+      const topPas = pasillosList.slice(0, 9);
+      naCharts.pasillos = new Chart(ctxPas, {
+        type: 'bar',
+        plugins: [barLabelsPlugin],
+        data: {
+          labels: topPas.length ? topPas.map(p => p.pasillo) : ['Sin datos'],
+          datasets: [{
+            label: 'Bultos enteros',
+            data: topPas.length ? topPas.map(p => Math.round(p.bultos)) : [0],
+            backgroundColor: topPas.map(p => (pasillo === p.pasillo ? '#1E3A8A' : (pasillo === 'TODOS' ? '#2563EB' : '#93C5FD'))),
+            borderColor: '#1D4ED8',
+            borderWidth: 1,
+            borderRadius: 6,
+            barThickness: 16
+          }]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          layout: { padding: { right: 44, top: 4, bottom: 2 } },
+          onClick: (_, els) => {
+            if(els && els.length && topPas[els[0].index]){
+              naSeleccionarFiltroTrabajar(topPas[els[0].index].pasillo);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => ` ${Math.round(c.raw).toLocaleString('es-PE')} bultos enteros (${topPas[c.dataIndex]?.lineas || 0} líneas)`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#EEF2F7' },
+              ticks: { precision: 0, font: { family: "'JetBrains Mono', monospace", size: 10 }, color: '#64748B' }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { family: "'JetBrains Mono', monospace", size: 11, weight: '700' }, color: '#0F172A' }
+            }
+          }
+        }
+      });
+    }
+
+    // Gráfico 2: Comparativa DROPs (Doble eje para que tanto No Asig como En Drop se aprecien con nitidez)
+    const ctxDrop = document.getElementById('naChartDrops');
+    if(ctxDrop){
+      const maxNoAsig = Math.max(10, ...dropsList.map(d => d.noAsig));
+      const maxEnDrop = Math.max(10, ...dropsList.map(d => d.enDrop));
+      naCharts.drops = new Chart(ctxDrop, {
+        type: 'bar',
+        plugins: [barLabelsPlugin],
+        data: {
+          labels: dropsList.map(d => d.shortLabel),
+          datasets: [
+            {
+              label: 'No Asignado',
+              yAxisID: 'y',
+              data: dropsList.map(d => Math.round(d.noAsig)),
+              backgroundColor: '#1D4ED8',
+              labelColor: '#1D4ED8',
+              borderRadius: 5,
+              maxBarThickness: 24
+            },
+            {
+              label: 'En Drop',
+              yAxisID: 'y1',
+              data: dropsList.map(d => Math.round(d.enDrop)),
+              backgroundColor: '#0D9488',
+              labelColor: '#0F766E',
+              borderRadius: 5,
+              maxBarThickness: 24
+            }
+          ]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          onClick: (_, els) => {
+            if(els && els.length && dropsList[els[0].index]){
+              naSeleccionarFiltroTrabajar(dropsList[els[0].index].key);
+            }
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: "'Plus Jakarta Sans', sans-serif", size: 10.5, weight: '700' }, color: '#0F172A' }
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${Math.round(c.raw).toLocaleString('es-PE')} bultos enteros`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: "'JetBrains Mono', monospace", size: 10, weight: '700' }, color: '#0F172A' }
+            },
+            y: {
+              position: 'left',
+              beginAtZero: true,
+              suggestedMax: Math.ceil(maxNoAsig * 1.28),
+              grid: { color: '#EEF2F7' },
+              ticks: { display: false }
+            },
+            y1: {
+              position: 'right',
+              beginAtZero: true,
+              suggestedMax: Math.ceil(maxEnDrop * 1.28),
+              grid: { drawOnChartArea: false },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Gráfico 3: Semáforo de Antigüedad (Doughnut con KPI central)
+    const ctxSem = document.getElementById('naChartSemaforo');
+    if(ctxSem){
+      const centerPlugin = {
+        id: 'naDoughnutCenter',
+        afterDraw(chart){
+          const { ctx, chartArea } = chart;
+          if(!chartArea) return;
+          const cx = (chartArea.left + chartArea.right) / 2;
+          const cy = (chartArea.top + chartArea.bottom) / 2;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#0F172A';
+          ctx.font = "800 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(totalActiveBultos.toLocaleString('es-PE'), cx, cy - 6);
+          ctx.fillStyle = '#5B6B82';
+          ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+          ctx.fillText('BULTOS', cx, cy + 12);
+          ctx.restore();
+        }
+      };
+
+      const hasSemData = totalActiveBultos > 0;
+      naCharts.semaforo = new Chart(ctxSem, {
+        type: 'doughnut',
+        plugins: [centerPlugin],
+        data: {
+          labels: hasSemData ? ['Crítico (≥2d)', 'Prioridad 1d', 'Del día'] : ['Sin pendientes'],
+          datasets: [{
+            data: hasSemData
+              ? [semBuckets.rojo.bultos, semBuckets.amarillo.bultos, semBuckets.normal.bultos]
+              : [1],
+            backgroundColor: hasSemData ? ['#DC2626', '#F59E0B', '#16A34A'] : ['#E2E8F0'],
+            borderColor: '#FFFFFF',
+            borderWidth: 2.5
+          }]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: hasSemData,
+              callbacks: {
+                label: (c) => {
+                  const v = Math.round(Number(c.raw) || 0);
+                  const pct = totalActiveBultos > 0 ? Math.round((v / totalActiveBultos) * 100) : 0;
+                  return ` ${c.label}: ${v.toLocaleString('es-PE')} bultos (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
     }
   }
 
@@ -6457,11 +7443,11 @@
           <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
           <td>${escapeHtml(r.producto)}</td>
           <td>${escapeHtml(r.descripcion)}</td>
-          <td><strong>${r.bultos.toFixed(2)}</strong></td>
-          <td><strong>${r.bultos_drop.toFixed(2)}</strong></td>
+          <td><strong>${Math.round(r.bultos)}</strong></td>
+          <td><strong>${Math.round(r.bultos_drop)}</strong></td>
           <td><strong>${r.cant_lpns}</strong>${lpnPreview ? `<div style="font-size:10.5px;opacity:.85;">${lpnPreview}</div>` : ''}</td>
         </tr>`;
-      }).join('') : '<tr><td colspan="7" class="empty-state">No hay SKUs con bultos no asignados en esta ubicación DROP.</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="empty-state">No hay SKUs con bultos enteros no asignados en esta ubicación DROP.</td></tr>';
     } else {
       tbody.innerHTML = rows.length ? rows.map(r => {
         const sem = naGetSemaforo(r.fecha_orden, maxFecha);
@@ -6470,10 +7456,235 @@
           <td><strong>${escapeHtml(r.ubicaciones)}</strong></td>
           <td>${escapeHtml(r.producto)}</td>
           <td>${escapeHtml(r.descripcion)}</td>
-          <td><strong>${r.bultos.toFixed(2)}</strong></td>
+          <td><strong>${Math.round(r.bultos)}</strong></td>
         </tr>`;
       }).join('') : '<tr><td colspan="5" class="empty-state">No hay bultos enteros para trabajar en este filtro.</td></tr>';
     }
+
+    naRenderTrabajarAnalytics();
+  }
+
+  /* ============ CAPTURA DE PRINT HD / COMPARTIR / IMPRIMIR (TRABAJAR) ============ */
+  function naLimpiarPrintUrl(){
+    if(naPrintState.url){
+      URL.revokeObjectURL(naPrintState.url);
+      naPrintState.url = null;
+    }
+    naPrintState.blob = null;
+    naPrintState.dataUrl = null;
+  }
+
+  function naCerrarModalPrintTrabajar(){
+    document.getElementById('naPrintModal')?.classList.remove('open');
+    naLimpiarPrintUrl();
+  }
+
+  async function naAbrirModalPrintTrabajar(){
+    const modal = document.getElementById('naPrintModal');
+    if(!modal) return;
+    modal.classList.add('open');
+    await naCambiarModoPrintTrabajar(naPrintModoActual || 'completo');
+  }
+
+  async function naCambiarModoPrintTrabajar(modo){
+    naPrintModoActual = modo;
+    ['completo', 'ejecutivo', 'tabla'].forEach(m => {
+      document.getElementById('naPrintMode-' + m)?.classList.toggle('active', m === modo);
+    });
+    await naGenerarCapturaPrint(modo);
+  }
+
+  async function naGenerarCapturaPrint(modo){
+    const previewBox = document.getElementById('naPrintPreviewBox');
+    const source = document.getElementById('naTrabajarCaptureArea');
+    if(!previewBox || !source) return;
+
+    if(typeof html2canvas === 'undefined'){
+      previewBox.innerHTML = '<div class="empty-state" style="color:var(--danger);">No se pudo cargar el motor de captura. Verifica tu conexión a internet.</div>';
+      return;
+    }
+
+    previewBox.innerHTML = '<div class="empty-state" style="color:var(--ink);"><span class="loading-dot"></span> Generando print en alta definición...</div>';
+
+    // Renderizamos los gráficos sin animación intermedia para capturarlos al 100% de su altura y nitidez
+    const chartsWrapLive = document.getElementById('naTrabChartsWrap');
+    const neededCharts = (modo === 'completo' || modo === 'ejecutivo');
+    const wasHidden = !naTrabajarChartsVisible;
+    if(neededCharts){
+      if(wasHidden && chartsWrapLive){
+        naTrabajarChartsVisible = true;
+        chartsWrapLive.style.display = '';
+      }
+      naRenderTrabajarAnalytics(true);
+    }
+
+    // Capturamos instantáneas PNG de alta resolución de cada canvas vivo
+    const canvasSnapshots = {};
+    ['naChartPasillos', 'naChartDrops', 'naChartSemaforo'].forEach(cid => {
+      const cv = document.getElementById(cid);
+      if(cv && cv.width > 0 && cv.height > 0){
+        try{ canvasSnapshots[cid] = cv.toDataURL('image/png', 1.0); }catch(_){}
+      }
+    });
+
+    if(neededCharts && wasHidden && chartsWrapLive){
+      naTrabajarChartsVisible = false;
+      chartsWrapLive.style.display = 'none';
+    }
+
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed; left:-10000px; top:0; width:1060px; padding:22px; background:#F3F7FC; z-index:-1; box-sizing:border-box;';
+
+    try{
+      const clone = source.cloneNode(true);
+      clone.removeAttribute('id');
+
+      // Fuerza layout panorámico limpio (incluso si se captura desde celular)
+      const kpisClone = clone.querySelector('.na-trab-kpis');
+      if(kpisClone) kpisClone.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+
+      const chartsClone = clone.querySelector('#naTrabChartsWrap');
+      if(chartsClone){
+        chartsClone.style.display = neededCharts ? 'grid' : 'none';
+        chartsClone.style.gridTemplateColumns = '1.15fr 1.15fr 0.9fr';
+      }
+
+      const cardsClone = clone.querySelector('#naTrabCardsSection');
+      if(cardsClone){
+        cardsClone.style.display = (modo === 'tabla') ? 'none' : 'block';
+      }
+
+      const tableSecClone = clone.querySelector('#naTrabTableSection');
+      if(tableSecClone){
+        tableSecClone.style.display = (modo === 'ejecutivo') ? 'none' : 'block';
+        const wrapTbl = tableSecClone.querySelector('.na-table-wrap');
+        if(wrapTbl) wrapTbl.style.overflow = 'visible';
+
+        // Limita a 45 filas en el print completo para que la imagen sea nítida en WhatsApp
+        const trs = tableSecClone.querySelectorAll('tbody tr');
+        const maxRowsPrint = (modo === 'tabla') ? 70 : 45;
+        if(trs.length > maxRowsPrint){
+          for(let i = maxRowsPrint; i < trs.length; i++){
+            trs[i].remove();
+          }
+          const noteEl = tableSecClone.querySelector('#naTrabPrintTruncNote');
+          if(noteEl){
+            noteEl.style.display = 'block';
+            noteEl.textContent = `Mostrando los primeros ${maxRowsPrint} de ${trs.length} registros en este print · Usa "Exportar PDF" o "Descargar Excel" para el listado completo.`;
+          }
+        }
+      }
+
+      // Reemplaza los canvas clonados por imágenes vectoriales/HD del gráfico vivo
+      ['naChartPasillos', 'naChartDrops', 'naChartSemaforo'].forEach(cid => {
+        const clonedCanvas = clone.querySelector('#' + cid);
+        if(clonedCanvas && canvasSnapshots[cid]){
+          const img = document.createElement('img');
+          img.src = canvasSnapshots[cid];
+          img.style.cssText = 'width:100%; height:100%; object-fit:contain; display:block;';
+          clonedCanvas.replaceWith(img);
+        }
+      });
+
+      const foot = document.createElement('div');
+      const ahora = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true });
+      foot.style.cssText = "margin-top:12px; padding-top:8px; border-top:1.5px dashed #CBD5E1; display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#5B6B82;";
+      foot.innerHTML = `<span>ANC Escáner · Módulo Control WMS (Bultos Enteros)</span><span>Print generado: ${escapeHtml(ahora)}</span>`;
+      clone.appendChild(foot);
+
+      stage.appendChild(clone);
+      document.body.appendChild(stage);
+
+      await new Promise(r => setTimeout(r, 60));
+
+      const renderedCanvas = await html2canvas(stage, {
+        scale: 2,
+        backgroundColor: '#F3F7FC',
+        useCORS: true,
+        logging: false,
+        windowWidth: 1120
+      });
+
+      const dataUrl = renderedCanvas.toDataURL('image/png', 1.0);
+      const blob = await new Promise(res => renderedCanvas.toBlob(res, 'image/png', 1.0));
+
+      naLimpiarPrintUrl();
+      const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+      const slug = pasillo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const fechaSlug = new Date().toISOString().slice(0, 10);
+
+      naPrintState.blob = blob;
+      naPrintState.dataUrl = dataUrl;
+      naPrintState.url = URL.createObjectURL(blob);
+      naPrintState.filename = `print-trabajar-${slug}-${modo}-${fechaSlug}.png`;
+
+      previewBox.innerHTML = `<img id="naPrintPreviewImg" src="${naPrintState.url}" alt="Print Trabajar">`;
+    }catch(err){
+      console.error('Error generando print:', err);
+      previewBox.innerHTML = '<div class="empty-state" style="color:var(--danger);">Ocurrió un error al generar la captura. Intenta de nuevo.</div>';
+    }finally{
+      if(stage.parentNode) stage.parentNode.removeChild(stage);
+    }
+  }
+
+  async function naCopiarCapturaTrabajar(){
+    if(!naPrintState.blob){
+      showToast('Espera a que termine de generarse la captura.', true);
+      return;
+    }
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': naPrintState.blob })]);
+        showToast('Print copiado ✓ Pégalo con Ctrl+V en WhatsApp o correo');
+        return;
+      }
+      throw new Error('clipboard_unavailable');
+    }catch(_){
+      // En móviles sin soporte de portapapeles de imagen, intenta compartir nativo o descarga PNG
+      try{
+        const file = new File([naPrintState.blob], naPrintState.filename, { type: 'image/png' });
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file], title: 'Reporte Trabajar - ANC' });
+          return;
+        }
+      }catch(__){}
+      naDescargarCapturaTrabajar();
+    }
+  }
+
+  function naDescargarCapturaTrabajar(){
+    if(!naPrintState.url){
+      showToast('Espera a que termine de generarse la captura.', true);
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = naPrintState.url;
+    a.download = naPrintState.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('Imagen PNG descargada ✓');
+  }
+
+  function naImprimirCapturaTrabajar(){
+    if(!naPrintState.dataUrl){
+      showToast('Espera a que termine de generarse la captura.', true);
+      return;
+    }
+    const win = window.open('', '_blank');
+    if(!win){
+      showToast('Permite las ventanas emergentes para imprimir o descarga el PNG.', true);
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(naPrintState.filename)}</title>
+      <style>
+        @page { size: auto; margin: 8mm; }
+        html, body { margin: 0; padding: 0; background: #fff; text-align: center; }
+        img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+      </style></head><body>
+      <img src="${naPrintState.dataUrl}" onload="setTimeout(function(){ window.focus(); window.print(); }, 150);">
+      </body></html>`);
+    win.document.close();
   }
   
   function naExportarTrabajar(){
@@ -6486,12 +7697,18 @@
           ubicacion: r.ubicaciones,
           producto: r.producto,
           descripcion: r.descripcion,
-          bultos_no_asig: Number(r.bultos.toFixed(2)),
-          bultos_en_drop: Number(r.bultos_drop.toFixed(2)),
+          bultos_no_asig: Math.round(r.bultos),
+          bultos_en_drop: Math.round(r.bultos_drop),
           cant_lpns: r.cant_lpns,
           lpns: r.lpns.join(', ')
         }))
-      : rows;
+      : rows.map(r => ({
+          fecha_orden: r.fecha_orden,
+          ubicaciones: r.ubicaciones,
+          producto: r.producto,
+          descripcion: r.descripcion,
+          bultos: Math.round(r.bultos)
+        }));
     const ws = XLSX.utils.json_to_sheet(exportRows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Trabajar');
@@ -6588,8 +7805,8 @@ function naGetPedidosFiltrados(){
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
     const fechaHoy = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
-    const totalBultos = rows.reduce((s, r) => s + (Number(r.bultos) || 0), 0);
-    const totalDrop = esDrop ? rows.reduce((s, r) => s + (Number(r.bultos_drop) || 0), 0) : 0;
+    const totalBultos = rows.reduce((s, r) => s + Math.round(Number(r.bultos) || 0), 0);
+    const totalDrop = esDrop ? rows.reduce((s, r) => s + Math.round(Number(r.bultos_drop) || 0), 0) : 0;
     const maxFecha = naGetMaxFechaPedidos();
     const marginX = esDrop ? 10 : 14;
 
@@ -6598,8 +7815,8 @@ function naGetPedidosFiltrados(){
     doc.setFontSize(8.5);
     doc.text(
       esDrop
-        ? `Generado: ${fechaHoy}  |  SKUs: ${rows.length}  |  Total No Asig: ${totalBultos.toFixed(2)}  |  Total en Drop: ${totalDrop.toFixed(2)}`
-        : `Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos.toFixed(2)}`,
+        ? `Generado: ${fechaHoy}  |  SKUs: ${rows.length}  |  Total No Asig: ${totalBultos}  |  Total en Drop: ${totalDrop}`
+        : `Generado: ${fechaHoy}   |   Líneas: ${rows.length}   |   Total Bultos: ${totalBultos}`,
       marginX, 20
     );
 
@@ -6656,8 +7873,8 @@ function naGetPedidosFiltrados(){
             r.ubicaciones || '',
             r.producto || '',
             r.descripcion || '',
-            Number(r.bultos || 0).toFixed(2),
-            Number(r.bultos_drop || 0).toFixed(2),
+            String(Math.round(Number(r.bultos) || 0)),
+            String(Math.round(Number(r.bultos_drop) || 0)),
             r.lpns && r.lpns.length
               ? `${r.cant_lpns} LPN${r.cant_lpns === 1 ? '' : 's'}:\n${r.lpns.join('\n')}`
               : String(r.cant_lpns || 0)
@@ -6667,7 +7884,7 @@ function naGetPedidosFiltrados(){
             r.ubicaciones || '',
             r.producto || '',
             r.descripcion || '',
-            Number(r.bultos || 0).toFixed(2)
+            String(Math.round(Number(r.bultos) || 0))
           ])
     });
 
@@ -6679,8 +7896,8 @@ function naGetPedidosFiltrados(){
 
     document.getElementById('naPdfModalTitle').textContent = `Previsualización PDF (Trabajar) — ${esDrop ? pasillo : 'Pasillo: ' + pasillo}`;
     document.getElementById('naPdfModalSub').textContent = esDrop
-      ? `${rows.length} SKUs • No Asig: ${totalBultos.toFixed(2)} • En Drop: ${totalDrop.toFixed(2)}`
-      : `${rows.length} líneas • Total Bultos: ${totalBultos.toFixed(2)}`;
+      ? `${rows.length} SKUs • No Asig: ${totalBultos} • En Drop: ${totalDrop}`
+      : `${rows.length} líneas • Total Bultos: ${totalBultos}`;
     document.getElementById('naPdfIframe').src = naPdfBlobUrl;
     document.getElementById('naPdfPreviewModal').classList.add('open');
   }
