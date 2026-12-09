@@ -1879,6 +1879,78 @@
     border-radius: 999px;
   }
 
+  /* Barra global de progreso en Reporte de Avance */
+  .na-avance-progress-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 12px 15px;
+  }
+  .na-avance-progress-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+  .na-avance-progress-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .na-avance-progress-stats {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal);
+  }
+  .na-avance-bar-track {
+    width: 100%;
+    height: 12px;
+    background: #FEE2E2;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #FECACA;
+    display: flex;
+  }
+  .na-avance-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1D4ED8 0%, #3B82F6 100%);
+    border-radius: 999px 0 0 999px;
+    transition: width .25s ease;
+  }
+  .na-avance-progress-leg {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 14px;
+    margin-top: 7px;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .na-avance-pct-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .na-avance-mini-track {
+    width: 54px;
+    height: 7px;
+    background: #FEE2E2;
+    border-radius: 999px;
+    overflow: hidden;
+    display: inline-block;
+  }
+  .na-avance-mini-fill {
+    height: 100%;
+    background: var(--teal);
+    display: block;
+  }
+
   /* Modal de Vista Previa de Print / Captura */
   .na-print-modes {
     display: flex;
@@ -2919,39 +2991,153 @@
 
     <!-- 0. Dashboard: Reporte de Avance -->
     <div id="naPanel-avance" class="na-panel">
-      <div class="na-kpi-grid">
-        <div class="na-kpi accent">
-          <div class="na-kpi-label">Un. Asignadas</div>
-          <div class="na-kpi-val" id="naKpiUnAsig">0</div>
+      <div class="na-trab-toolbar">
+        <div class="na-trab-toolbar-left">
+          <span style="font-size:12.5px; font-weight:700; color:var(--ink-soft);">Tablero ejecutivo de asignación y pendientes</span>
+          <button type="button" class="btn-outline" id="naBtnToggleAvanceCharts" onclick="naToggleAvanceCharts()" style="margin-left:auto;">📊 Ocultar gráficos</button>
         </div>
-        <div class="na-kpi warn">
-          <div class="na-kpi-label">Un. No Asig.</div>
-          <div class="na-kpi-val" id="naKpiUnNoAsig">0</div>
-        </div>
-        <div class="na-kpi accent">
-          <div class="na-kpi-label">Bultos Asig.</div>
-          <div class="na-kpi-val" id="naKpiBulAsig">0.00</div>
-        </div>
-        <div class="na-kpi warn">
-          <div class="na-kpi-label">Bultos No Asig.</div>
-          <div class="na-kpi-val" id="naKpiBulNoAsig">0.00</div>
+        <div class="na-trab-toolbar-actions">
+          <button type="button" class="btn-print-exec" onclick="naAbrirModalPrint('avance')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Sacar Print
+          </button>
+          <button type="button" class="btn-outline" onclick="naExportarAvanceExcel()">Descargar Excel</button>
         </div>
       </div>
 
-      <p class="section-title">Resumen por Fecha de Orden</p>
-      <div class="na-table-wrap">
-        <table class="na-table" id="naTablaAvance">
-          <thead>
-            <tr>
-              <th>Fecha Orden</th>
-              <th>Suma Un. Asig</th>
-              <th>Suma Un. No Asig</th>
-              <th>Suma Bultos Asig</th>
-              <th>Suma Bultos No Asig</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <!-- Zona capturable / imprimible en alta definición (Reporte de Avance) -->
+      <div id="naAvanceCaptureArea" class="na-trab-capture-zone">
+        <div class="na-trab-exec-banner">
+          <div>
+            <div class="na-trab-exec-eyebrow">Control Operativo WMS · Reporte Ejecutivo</div>
+            <h2 class="na-trab-exec-title">Reporte de Avance de Asignación</h2>
+            <div class="na-trab-exec-badges">
+              <span class="na-trab-pill highlight" id="naAvancePctBultosBadge">Avance Bultos: 0.0%</span>
+              <span class="na-trab-pill" id="naAvancePctUnidBadge">Avance Unidades: 0.0%</span>
+              <span class="na-trab-pill" id="naAvanceDiasBadge">0 fechas</span>
+            </div>
+          </div>
+          <div class="na-trab-exec-meta" id="naAvanceExecMeta">
+            <div>Última carga: <strong>—</strong></div>
+            <div>Rango de orden: <strong>—</strong></div>
+          </div>
+        </div>
+
+        <!-- Barra ejecutiva de progreso general -->
+        <div class="na-avance-progress-card" id="naAvanceProgressSection">
+          <div class="na-avance-progress-top">
+            <span class="na-avance-progress-title">Cumplimiento General del Corte (Bultos Asignados vs. No Asignados)</span>
+            <span class="na-avance-progress-stats" id="naAvanceBarLabel">0.0% asignado</span>
+          </div>
+          <div class="na-avance-bar-track">
+            <div class="na-avance-bar-fill" id="naAvanceBarFill" style="width:0%;"></div>
+          </div>
+          <div class="na-avance-progress-leg">
+            <span id="naAvanceLegAsig">🔵 Asignado: <strong>0.00</strong> bultos</span>
+            <span id="naAvanceLegPend">🔴 No Asignado: <strong>0.00</strong> bultos</span>
+            <span id="naAvanceLegTotal">Volumen total: <strong>0.00</strong> bultos</span>
+          </div>
+        </div>
+
+        <!-- 4 KPIs Principales -->
+        <div class="na-trab-kpis" id="naAvanceKpisSection">
+          <div class="na-trab-kpi-card kpi-stock">
+            <div class="na-trab-kpi-lbl">Un. Asignadas</div>
+            <div class="na-trab-kpi-num" id="naKpiUnAsig">0</div>
+            <div class="na-trab-kpi-sub" id="naKpiUnAsigSub">0.0% del total de unidades</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-crit">
+            <div class="na-trab-kpi-lbl">Un. No Asig.</div>
+            <div class="na-trab-kpi-num" id="naKpiUnNoAsig">0</div>
+            <div class="na-trab-kpi-sub" id="naKpiUnNoAsigSub">0.0% pendiente en unidades</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-stock">
+            <div class="na-trab-kpi-lbl">Bultos Asig.</div>
+            <div class="na-trab-kpi-num" id="naKpiBulAsig">0.00</div>
+            <div class="na-trab-kpi-sub" id="naKpiBulAsigSub">0.0% del total de bultos</div>
+          </div>
+          <div class="na-trab-kpi-card kpi-crit">
+            <div class="na-trab-kpi-lbl">Bultos No Asig.</div>
+            <div class="na-trab-kpi-num" id="naKpiBulNoAsig">0.00</div>
+            <div class="na-trab-kpi-sub" id="naKpiBulNoAsigSub">0.0% pendiente por gestionar</div>
+          </div>
+        </div>
+
+        <!-- Panel de 3 Gráficos Ejecutivos de Reporte de Avance -->
+        <div class="na-trab-charts-grid" id="naAvanceChartsWrap">
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Avance y Pendiente por Fecha</p>
+                <p class="na-chart-sub">Bultos Asignados vs. Bultos No Asignados por Fecha Orden</p>
+              </div>
+              <span class="na-chart-tag">Por Fecha</span>
+            </div>
+            <div class="na-chart-canvas-box">
+              <canvas id="naChartAvanceFechas"></canvas>
+            </div>
+          </div>
+
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Desglose de Bultos No Asignados</p>
+                <p class="na-chart-sub">Distribución operativa del pendiente actual</p>
+              </div>
+              <span class="na-chart-tag">Pendiente</span>
+            </div>
+            <div class="na-chart-canvas-box" style="height:145px;">
+              <canvas id="naChartAvanceDestino"></canvas>
+            </div>
+            <table class="na-drop-mini-table" id="naAvanceDestinoTable">
+              <thead>
+                <tr>
+                  <th>Destino Operativo</th>
+                  <th class="num">Bultos</th>
+                  <th class="num">% Pend.</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="na-chart-card">
+            <div class="na-chart-head">
+              <div>
+                <p class="na-chart-title">Nivel Global de Asignación</p>
+                <p class="na-chart-sub">Proporción total de bultos del corte</p>
+              </div>
+              <span class="na-chart-tag">Global</span>
+            </div>
+            <div class="na-chart-canvas-box doughnut-box">
+              <canvas id="naChartAvanceGlobal"></canvas>
+            </div>
+            <div class="na-sem-breakdown" id="naAvanceGlobalBreakdown"></div>
+          </div>
+        </div>
+
+        <!-- Tabla: Resumen por Fecha de Orden -->
+        <div id="naAvanceTableSection">
+          <div class="na-trab-table-header">
+            <p class="section-title" style="margin:0;">Resumen por Fecha de Orden</p>
+            <span class="na-trab-table-badge" id="naAvanceTableBadge">0 fechas</span>
+          </div>
+          <div class="na-table-wrap" style="margin-bottom:0;">
+            <table class="na-table" id="naTablaAvance">
+              <thead>
+                <tr>
+                  <th>Fecha Orden</th>
+                  <th>Suma Un. Asig</th>
+                  <th>Suma Un. No Asig</th>
+                  <th>Suma Bultos Asig</th>
+                  <th>Suma Bultos No Asig</th>
+                  <th>% Avance Bultos</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -3032,7 +3218,7 @@
           <button type="button" class="btn-outline" id="naBtnToggleCharts" onclick="naToggleTrabajarCharts()">📊 Ocultar gráficos</button>
         </div>
         <div class="na-trab-toolbar-actions">
-          <button type="button" class="btn-print-exec" onclick="naAbrirModalPrintTrabajar()">
+          <button type="button" class="btn-print-exec" onclick="naAbrirModalPrint('trabajar')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             Sacar Print
           </button>
@@ -3041,7 +3227,7 @@
         </div>
       </div>
 
-      <!-- Zona capturable / imprimible en alta definición -->
+      <!-- Zona capturable / imprimible en alta definición (Trabajar) -->
       <div id="naTrabajarCaptureArea" class="na-trab-capture-zone">
         <div class="na-trab-exec-banner">
           <div>
@@ -3282,19 +3468,19 @@
   </div>
 </div>
 
-<!-- Modal: Vista Previa y Captura de Print HD (Trabajar) -->
+<!-- Modal: Vista Previa y Captura de Print HD (Reporte de Avance y Trabajar) -->
 <div class="modal-backdrop" id="naPrintModal">
   <div class="modal-card modal-card-wide">
     <div class="screen-topbar" style="margin-bottom:8px;">
-      <p class="modal-title" id="naPrintModalTitle" style="margin:0;">Vista previa de Print · Trabajar</p>
-      <button class="btn-outline" onclick="naCerrarModalPrintTrabajar()" style="padding:6px 11px;">✕</button>
+      <p class="modal-title" id="naPrintModalTitle" style="margin:0;">Vista previa de Print · Reporte de Avance</p>
+      <button class="btn-outline" onclick="naCerrarModalPrint()" style="padding:6px 11px;">✕</button>
     </div>
     <p id="naPrintModalSub" style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">Elige el formato de captura para copiar a WhatsApp/correo, descargar en PNG HD o imprimir.</p>
 
     <div class="na-print-modes">
-      <button type="button" class="na-print-mode-btn active" id="naPrintMode-completo" onclick="naCambiarModoPrintTrabajar('completo')">Reporte Completo (Gráficos + Tabla)</button>
-      <button type="button" class="na-print-mode-btn" id="naPrintMode-ejecutivo" onclick="naCambiarModoPrintTrabajar('ejecutivo')">Resumen Ejecutivo (KPIs + Gráficos)</button>
-      <button type="button" class="na-print-mode-btn" id="naPrintMode-tabla" onclick="naCambiarModoPrintTrabajar('tabla')">Solo Tabla Actual</button>
+      <button type="button" class="na-print-mode-btn active" id="naPrintMode-completo" onclick="naCambiarModoPrint('completo')">Reporte Completo (KPIs + Gráficos + Tabla)</button>
+      <button type="button" class="na-print-mode-btn" id="naPrintMode-ejecutivo" onclick="naCambiarModoPrint('ejecutivo')">Resumen Ejecutivo (KPIs + Gráficos)</button>
+      <button type="button" class="na-print-mode-btn" id="naPrintMode-tabla" onclick="naCambiarModoPrint('tabla')">KPIs + Tabla Resumen</button>
     </div>
 
     <div class="na-print-preview-box" id="naPrintPreviewBox">
@@ -3302,10 +3488,10 @@
     </div>
 
     <div class="na-print-actions">
-      <button type="button" class="btn-outline" onclick="naCerrarModalPrintTrabajar()">Cerrar</button>
-      <button type="button" class="btn-outline" onclick="naImprimirCapturaTrabajar()">🖨️ Imprimir</button>
-      <button type="button" class="btn-small" onclick="naDescargarCapturaTrabajar()">⬇️ Descargar PNG</button>
-      <button type="button" class="send-btn" style="flex:1.4 1 190px; padding:12px 16px; font-size:14px;" onclick="naCopiarCapturaTrabajar()">📋 Copiar Print (Ctrl+V)</button>
+      <button type="button" class="btn-outline" onclick="naCerrarModalPrint()">Cerrar</button>
+      <button type="button" class="btn-outline" onclick="naImprimirCaptura()">🖨️ Imprimir</button>
+      <button type="button" class="btn-small" onclick="naDescargarCaptura()">⬇️ Descargar PNG</button>
+      <button type="button" class="send-btn" style="flex:1.4 1 190px; padding:12px 16px; font-size:14px;" onclick="naCopiarCaptura()">📋 Copiar Print (Ctrl+V)</button>
     </div>
   </div>
 </div>
@@ -6651,11 +6837,34 @@
     }
   }
 
-  function naRenderAvance(){
+  let naAvanceCharts = { fechas: null, destino: null, global: null };
+  let naAvanceChartsVisible = true;
+
+  function naToggleAvanceCharts(){
+    naAvanceChartsVisible = !naAvanceChartsVisible;
+    const wrap = document.getElementById('naAvanceChartsWrap');
+    const btn = document.getElementById('naBtnToggleAvanceCharts');
+    if(wrap) wrap.style.display = naAvanceChartsVisible ? '' : 'none';
+    if(btn) btn.textContent = naAvanceChartsVisible ? '📊 Ocultar gráficos' : '📊 Mostrar gráficos';
+    if(naAvanceChartsVisible){
+      naRenderAvance(false);
+    }
+  }
+
+  function naDestroyAvanceCharts(){
+    Object.keys(naAvanceCharts).forEach(k => {
+      if(naAvanceCharts[k]){
+        try{ naAvanceCharts[k].destroy(); }catch(_){}
+        naAvanceCharts[k] = null;
+      }
+    });
+  }
+
+  function naComputeAvanceSummary(){
     const porFecha = {};
     let tUnAsig = 0, tUnNo = 0, tBulAsig = 0, tBulNo = 0;
 
-    // 1. Suma precalculada de líneas ya asignadas (bultos_no_asig = 0 y un_no_asignadas = 0)
+    // 1. Suma precalculada de líneas 100% asignadas
     Object.entries(naCache.avanceAsignados || {}).forEach(([f, vals]) => {
       if(!porFecha[f]) porFecha[f] = { ua:0, un:0, ba:0, bn:0 };
       const ua = Number(vals.ua)||0, ba = Number(vals.ba)||0;
@@ -6665,8 +6874,26 @@
       tBulAsig += ba;
     });
 
-    // 2. Suma de líneas con pendientes
-    naCache.pedidos.forEach(r => {
+    // SKUs que cuentan con stock entero en alguna ubicación DROP
+    const dropIntSkus = new Set();
+    (naCache.lpns || []).forEach(l => {
+      if(!naClasificarDropLpn(l.ubicacion)) return;
+      if(!naEsBultoEntero(l.bultos)) return;
+      const p1 = String(l.producto || '').trim();
+      const p2 = String(l.producto_alt || '').trim();
+      if(p1) dropIntSkus.add(p1);
+      if(p2) dropIntSkus.add(p2);
+    });
+
+    const destino = {
+      pasillos: 0,
+      drops: 0,
+      sinStock: 0,
+      fraccionados: 0
+    };
+
+    // 2. Suma de líneas con pendientes y clasificación operativa del pendiente
+    (naCache.pedidos || []).forEach(r => {
       const f = r.fecha_orden || 'Sin fecha';
       if(!porFecha[f]) porFecha[f] = { ua:0, un:0, ba:0, bn:0 };
       const ua = Number(r.un_asig)||0, un = Number(r.un_no_asignadas)||0;
@@ -6674,35 +6901,410 @@
       porFecha[f].ua += ua; porFecha[f].un += un;
       porFecha[f].ba += ba; porFecha[f].bn += bn;
       tUnAsig += ua; tUnNo += un; tBulAsig += ba; tBulNo += bn;
+
+      if(bn > 0){
+        const prod = String(r.producto || '').trim();
+        const alt = String(r.cod_alt2 || '').trim();
+        if(r.detalle !== 'Es entero' || !naEsBultoEntero(bn)){
+          destino.fraccionados += bn;
+        } else if(Number(r.stock_num) > 0 && r.ubicaciones !== 'DROPS'){
+          destino.pasillos += bn;
+        } else if(dropIntSkus.has(prod) || (alt && dropIntSkus.has(alt))){
+          destino.drops += bn;
+        } else {
+          destino.sinStock += bn;
+        }
+      }
     });
 
-    document.getElementById('naKpiUnAsig').textContent = tUnAsig.toLocaleString('es-PE');
-    document.getElementById('naKpiUnNoAsig').textContent = tUnNo.toLocaleString('es-PE');
-    document.getElementById('naKpiBulAsig').textContent = tBulAsig.toFixed(2);
-    document.getElementById('naKpiBulNoAsig').textContent = tBulNo.toFixed(2);
-
-    const tbody = document.querySelector('#naTablaAvance tbody');
     const fechas = Object.keys(porFecha).sort();
+    return { porFecha, fechas, tUnAsig, tUnNo, tBulAsig, tBulNo, destino };
+  }
+
+  function naExportarAvanceExcel(){
+    const { porFecha, fechas, tUnAsig, tUnNo, tBulAsig, tBulNo } = naComputeAvanceSummary();
     if(!fechas.length){
-      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sube un Excel para ver el reporte.</td></tr>';
+      showToast('No hay datos en el Reporte de Avance para exportar.', true);
       return;
     }
-    tbody.innerHTML = fechas.map(f => {
+    const rows = fechas.map(f => {
       const d = porFecha[f];
-      return `<tr>
-        <td><strong>${escapeHtml(f)}</strong></td>
-        <td>${d.ua.toLocaleString('es-PE')}</td>
-        <td>${d.un.toLocaleString('es-PE')}</td>
-        <td>${d.ba.toFixed(2)}</td>
-        <td>${d.bn.toFixed(2)}</td>
-      </tr>`;
-    }).join('') + `<tr style="background:var(--paper); font-weight:800;">
-      <td>Total general</td>
-      <td>${tUnAsig.toLocaleString('es-PE')}</td>
-      <td>${tUnNo.toLocaleString('es-PE')}</td>
-      <td>${tBulAsig.toFixed(2)}</td>
-      <td>${tBulNo.toFixed(2)}</td>
-    </tr>`;
+      const totB = d.ba + d.bn;
+      const pct = totB > 0 ? Number(((d.ba / totB) * 100).toFixed(2)) : 0;
+      return {
+        'Fecha Orden': f,
+        'Suma Un. Asig': Math.round(d.ua),
+        'Suma Un. No Asig': Math.round(d.un),
+        'Suma Bultos Asig': Number(d.ba.toFixed(2)),
+        'Suma Bultos No Asig': Number(d.bn.toFixed(2)),
+        '% Avance Bultos': pct
+      };
+    });
+    const totBulAll = tBulAsig + tBulNo;
+    rows.push({
+      'Fecha Orden': 'Total general',
+      'Suma Un. Asig': Math.round(tUnAsig),
+      'Suma Un. No Asig': Math.round(tUnNo),
+      'Suma Bultos Asig': Number(tBulAsig.toFixed(2)),
+      'Suma Bultos No Asig': Number(tBulNo.toFixed(2)),
+      '% Avance Bultos': totBulAll > 0 ? Number(((tBulAsig / totBulAll) * 100).toFixed(2)) : 0
+    });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Reporte_Avance');
+    XLSX.writeFile(wb, `reporte-avance-wms-${new Date().toISOString().slice(0,10)}.xlsx`);
+    showToast('Excel de Reporte de Avance descargado ✓');
+  }
+
+  function naRenderAvance(noAnim = false){
+    const { porFecha, fechas, tUnAsig, tUnNo, tBulAsig, tBulNo, destino } = naComputeAvanceSummary();
+    const totalUn = tUnAsig + tUnNo;
+    const totalBul = tBulAsig + tBulNo;
+    const pctUn = totalUn > 0 ? (tUnAsig / totalUn) * 100 : 0;
+    const pctBul = totalBul > 0 ? (tBulAsig / totalBul) * 100 : 0;
+    const pctUnPend = totalUn > 0 ? (tUnNo / totalUn) * 100 : 0;
+    const pctBulPend = totalBul > 0 ? (tBulNo / totalBul) * 100 : 0;
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+    setTxt('naKpiUnAsig', tUnAsig.toLocaleString('es-PE'));
+    setTxt('naKpiUnNoAsig', tUnNo.toLocaleString('es-PE'));
+    setTxt('naKpiBulAsig', tBulAsig.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setTxt('naKpiBulNoAsig', tBulNo.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+    setTxt('naKpiUnAsigSub', `${pctUn.toFixed(1)}% del total de unidades`);
+    setTxt('naKpiUnNoAsigSub', `${pctUnPend.toFixed(1)}% pendiente en unidades`);
+    setTxt('naKpiBulAsigSub', `${pctBul.toFixed(1)}% del total de bultos`);
+    setTxt('naKpiBulNoAsigSub', `${pctBulPend.toFixed(1)}% pendiente por gestionar`);
+
+    // Cabecera ejecutiva y barra de progreso global
+    setTxt('naAvancePctBultosBadge', `Avance Bultos: ${pctBul.toFixed(1)}%`);
+    setTxt('naAvancePctUnidBadge', `Avance Unidades: ${pctUn.toFixed(1)}%`);
+    setTxt('naAvanceDiasBadge', `${fechas.length} ${fechas.length === 1 ? 'fecha activa' : 'fechas activas'}`);
+    setTxt('naAvanceTableBadge', `${fechas.length} ${fechas.length === 1 ? 'fecha' : 'fechas'} · ${pctBul.toFixed(1)}% avance`);
+
+    const metaEl = document.getElementById('naAvanceExecMeta');
+    if(metaEl){
+      const cargaTxt = document.getElementById('naUltimaCargaFecha')?.textContent || '—';
+      const fechasReales = fechas.filter(f => f !== 'Sin fecha');
+      const rango = fechasReales.length
+        ? (fechasReales.length === 1 ? fechasReales[0] : `${fechasReales[0]} al ${fechasReales[fechasReales.length - 1]}`)
+        : '—';
+      metaEl.innerHTML = `<div>Última carga: <strong>${escapeHtml(cargaTxt)}</strong></div><div>Rango de orden: <strong>${escapeHtml(rango)}</strong></div>`;
+    }
+
+    const barFill = document.getElementById('naAvanceBarFill');
+    if(barFill) barFill.style.width = `${Math.min(100, Math.max(0, pctBul)).toFixed(2)}%`;
+    setTxt('naAvanceBarLabel', `${pctBul.toFixed(1)}% asignado`);
+
+    const fmtB = (n) => Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const legAsig = document.getElementById('naAvanceLegAsig');
+    const legPend = document.getElementById('naAvanceLegPend');
+    const legTot = document.getElementById('naAvanceLegTotal');
+    if(legAsig) legAsig.innerHTML = `<span class="na-sem-dot" style="background:#1D4ED8;"></span>Asignado: <strong>${fmtB(tBulAsig)}</strong> bultos`;
+    if(legPend) legPend.innerHTML = `<span class="na-sem-dot na-sem-rojo"></span>No Asignado: <strong>${fmtB(tBulNo)}</strong> bultos`;
+    if(legTot) legTot.innerHTML = `Volumen total: <strong>${fmtB(totalBul)}</strong> bultos (${totalUn.toLocaleString('es-PE')} unid.)`;
+
+    // Tabla: Resumen por Fecha de Orden con % Avance y semáforo
+    const tbody = document.querySelector('#naTablaAvance tbody');
+    const maxFecha = naGetMaxFechaPedidos();
+    if(tbody){
+      if(!fechas.length){
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Sube un Excel para ver el reporte.</td></tr>';
+      } else {
+        tbody.innerHTML = fechas.map(f => {
+          const d = porFecha[f];
+          const totF = d.ba + d.bn;
+          const pF = totF > 0 ? (d.ba / totF) * 100 : 100;
+          const sem = (d.bn > 0 && f !== 'Sin fecha') ? naGetSemaforo(f, maxFecha) : { dotClass: 'na-sem-verde' };
+          return `<tr>
+            <td>${sem.dotClass ? `<span class="na-sem-dot ${sem.dotClass}"></span>` : ''}<strong>${escapeHtml(f)}</strong></td>
+            <td>${d.ua.toLocaleString('es-PE')}</td>
+            <td>${d.un.toLocaleString('es-PE')}</td>
+            <td>${fmtB(d.ba)}</td>
+            <td><strong>${fmtB(d.bn)}</strong></td>
+            <td>
+              <span class="na-avance-pct-cell">
+                <span class="na-avance-mini-track"><span class="na-avance-mini-fill" style="width:${Math.min(100, pF).toFixed(1)}%;"></span></span>
+                ${pF.toFixed(1)}%
+              </span>
+            </td>
+          </tr>`;
+        }).join('') + `<tr style="background:var(--paper); font-weight:800;">
+          <td>Total general</td>
+          <td>${tUnAsig.toLocaleString('es-PE')}</td>
+          <td>${tUnNo.toLocaleString('es-PE')}</td>
+          <td>${fmtB(tBulAsig)}</td>
+          <td>${fmtB(tBulNo)}</td>
+          <td>
+            <span class="na-avance-pct-cell">
+              <span class="na-avance-mini-track"><span class="na-avance-mini-fill" style="width:${Math.min(100, pctBul).toFixed(1)}%;"></span></span>
+              ${pctBul.toFixed(1)}%
+            </span>
+          </td>
+        </tr>`;
+      }
+    }
+
+    // Mini tabla de Destino Operativo de Bultos No Asignados
+    const destinoItems = [
+      { label: 'Trabajar · Pasillos', short: 'Trab. Pasillos', val: destino.pasillos, color: '#2563EB', tab: 'trabajar', isInt: true },
+      { label: 'Trabajar · DROPs', short: 'Trab. DROPs', val: destino.drops, color: '#0D9488', tab: 'trabajar', isInt: true },
+      { label: 'Cancelar · Sin Stock', short: 'Canc. Sin Stock', val: destino.sinStock, color: '#D97706', tab: 'cancelar', isInt: true },
+      { label: 'Cancelar · Fraccionados', short: 'Fraccionados', val: destino.fraccionados, color: '#DC2626', tab: 'cancelar', isInt: false }
+    ];
+    const destTbody = document.querySelector('#naAvanceDestinoTable tbody');
+    if(destTbody){
+      destTbody.innerHTML = destinoItems.map(it => {
+        const p = tBulNo > 0 ? (it.val / tBulNo) * 100 : 0;
+        const valTxt = it.isInt ? Math.round(it.val).toLocaleString('es-PE') : fmtB(it.val);
+        return `<tr class="na-drop-mini-row" onclick="naSwitchTab('${it.tab}')">
+          <td><span class="na-sem-dot" style="background:${it.color};"></span><strong>${escapeHtml(it.label)}</strong></td>
+          <td class="num"><strong>${valTxt}</strong></td>
+          <td class="num">${p.toFixed(1)}%</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Desglose Global (debajo del Doughnut)
+    const globBreakEl = document.getElementById('naAvanceGlobalBreakdown');
+    if(globBreakEl){
+      globBreakEl.innerHTML = `
+        <div class="na-sem-item">
+          <span class="na-sem-item-left"><span class="na-sem-dot" style="background:#1D4ED8;margin-right:2px;"></span>Asignados</span>
+          <span class="na-sem-item-right">${fmtB(tBulAsig)} <span class="na-sem-item-pct">(${pctBul.toFixed(1)}%)</span></span>
+        </div>
+        <div class="na-sem-item">
+          <span class="na-sem-item-left"><span class="na-sem-dot na-sem-rojo" style="margin-right:2px;"></span>No Asignados</span>
+          <span class="na-sem-item-right">${fmtB(tBulNo)} <span class="na-sem-item-pct">(${pctBulPend.toFixed(1)}%)</span></span>
+        </div>
+        <div class="na-sem-item" style="background:#EFF6FF; border-color:#BFDBFE;">
+          <span class="na-sem-item-left">Total Corte</span>
+          <span class="na-sem-item-right">${fmtB(totalBul)} bultos</span>
+        </div>
+      `;
+    }
+
+    // Render de los 3 gráficos ejecutivos en Canvas (Chart.js)
+    if(typeof Chart === 'undefined' || !naAvanceChartsVisible) return;
+
+    naDestroyAvanceCharts();
+    const dpr = Math.max(window.devicePixelRatio || 1, 2);
+    const animCfg = noAnim ? false : { duration: 180 };
+
+    const avanceLabelsPlugin = {
+      id: 'naAvanceLabels',
+      afterDatasetsDraw(chart){
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = "700 10px 'JetBrains Mono', monospace";
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          const meta = chart.getDatasetMeta(dsIdx);
+          if(meta.hidden) return;
+          const isHoriz = chart.config.options.indexAxis === 'y';
+          meta.data.forEach((bar, i) => {
+            const raw = Number(ds.data[i]) || 0;
+            if(raw <= 0) return;
+            const txt = Number.isInteger(raw)
+              ? raw.toLocaleString('es-PE')
+              : raw.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+            ctx.fillStyle = ds.labelColor || '#0F172A';
+            if(isHoriz){
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(txt, bar.x + 6, bar.y);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(txt, bar.x, bar.y - 3);
+            }
+          });
+        });
+        ctx.restore();
+      }
+    };
+
+    // Gráfico 1: Bultos Asignados vs No Asignados por Fecha de Orden
+    const ctxFechas = document.getElementById('naChartAvanceFechas');
+    if(ctxFechas){
+      const labelsF = fechas.length ? fechas.map(f => f.length === 10 ? f.slice(5) : f) : ['Sin datos'];
+      const dataBa = fechas.length ? fechas.map(f => Number(porFecha[f].ba.toFixed(2))) : [0];
+      const dataBn = fechas.length ? fechas.map(f => Number(porFecha[f].bn.toFixed(2))) : [0];
+      const maxBa = Math.max(10, ...dataBa);
+      const maxBn = Math.max(10, ...dataBn);
+
+      naAvanceCharts.fechas = new Chart(ctxFechas, {
+        type: 'bar',
+        plugins: [avanceLabelsPlugin],
+        data: {
+          labels: labelsF,
+          datasets: [
+            {
+              label: 'Bultos Asig.',
+              yAxisID: 'y',
+              data: dataBa,
+              backgroundColor: '#1D4ED8',
+              labelColor: '#1D4ED8',
+              borderRadius: 5,
+              maxBarThickness: 26
+            },
+            {
+              label: 'Bultos No Asig.',
+              yAxisID: 'y1',
+              data: dataBn,
+              backgroundColor: '#DC2626',
+              labelColor: '#B91C1C',
+              borderRadius: 5,
+              maxBarThickness: 26
+            }
+          ]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: "'Plus Jakarta Sans', sans-serif", size: 10.5, weight: '700' }, color: '#0F172A' }
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => (fechas[items[0]?.dataIndex] || items[0]?.label || ''),
+                label: (c) => ` ${c.dataset.label}: ${fmtB(c.raw)} bultos`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: "'JetBrains Mono', monospace", size: 10.5, weight: '700' }, color: '#0F172A' }
+            },
+            y: {
+              position: 'left',
+              beginAtZero: true,
+              suggestedMax: Math.ceil(maxBa * 1.25),
+              grid: { color: '#EEF2F7' },
+              ticks: { display: false }
+            },
+            y1: {
+              position: 'right',
+              beginAtZero: true,
+              suggestedMax: Math.ceil(maxBn * 1.25),
+              grid: { drawOnChartArea: false },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Gráfico 2: Desglose Operativo de Bultos No Asignados
+    const ctxDest = document.getElementById('naChartAvanceDestino');
+    if(ctxDest){
+      naAvanceCharts.destino = new Chart(ctxDest, {
+        type: 'bar',
+        plugins: [avanceLabelsPlugin],
+        data: {
+          labels: destinoItems.map(d => d.short),
+          datasets: [{
+            label: 'Bultos pendientes',
+            data: destinoItems.map(d => d.isInt ? Math.round(d.val) : Number(d.val.toFixed(2))),
+            backgroundColor: destinoItems.map(d => d.color),
+            borderRadius: 5,
+            barThickness: 16
+          }]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          layout: { padding: { right: 52, top: 2, bottom: 2 } },
+          onClick: (_, els) => {
+            if(els && els.length && destinoItems[els[0].index]){
+              naSwitchTab(destinoItems[els[0].index].tab);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => ` ${fmtB(c.raw)} bultos`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#EEF2F7' },
+              ticks: { display: false }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { family: "'JetBrains Mono', monospace", size: 10, weight: '700' }, color: '#0F172A' }
+            }
+          }
+        }
+      });
+    }
+
+    // Gráfico 3: Nivel Global de Asignación (Doughnut con % central)
+    const ctxGlob = document.getElementById('naChartAvanceGlobal');
+    if(ctxGlob){
+      const centerPctPlugin = {
+        id: 'naAvanceCenterPct',
+        afterDraw(chart){
+          const { ctx, chartArea } = chart;
+          if(!chartArea) return;
+          const cx = (chartArea.left + chartArea.right) / 2;
+          const cy = (chartArea.top + chartArea.bottom) / 2;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#1D4ED8';
+          ctx.font = "800 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(`${pctBul.toFixed(1)}%`, cx, cy - 6);
+          ctx.fillStyle = '#5B6B82';
+          ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+          ctx.fillText('AVANCE', cx, cy + 12);
+          ctx.restore();
+        }
+      };
+
+      const hasData = totalBul > 0;
+      naAvanceCharts.global = new Chart(ctxGlob, {
+        type: 'doughnut',
+        plugins: [centerPctPlugin],
+        data: {
+          labels: hasData ? ['Bultos Asignados', 'Bultos No Asignados'] : ['Sin datos'],
+          datasets: [{
+            data: hasData ? [Number(tBulAsig.toFixed(2)), Number(tBulNo.toFixed(2))] : [1],
+            backgroundColor: hasData ? ['#1D4ED8', '#DC2626'] : ['#E2E8F0'],
+            borderColor: '#FFFFFF',
+            borderWidth: 2.5
+          }]
+        },
+        options: {
+          devicePixelRatio: dpr,
+          animation: animCfg,
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: hasData,
+              callbacks: {
+                label: (c) => ` ${c.label}: ${fmtB(c.raw)} bultos`
+              }
+            }
+          }
+        }
+      });
+    }
   }
 
   function naRenderTablaSimple(tipo){
@@ -7464,7 +8066,9 @@
     naRenderTrabajarAnalytics();
   }
 
-  /* ============ CAPTURA DE PRINT HD / COMPARTIR / IMPRIMIR (TRABAJAR) ============ */
+  /* ============ CAPTURA DE PRINT HD / COMPARTIR / IMPRIMIR (REPORTE DE AVANCE Y TRABAJAR) ============ */
+  let naPrintTarget = 'avance'; // 'avance' | 'trabajar'
+
   function naLimpiarPrintUrl(){
     if(naPrintState.url){
       URL.revokeObjectURL(naPrintState.url);
@@ -7474,19 +8078,31 @@
     naPrintState.dataUrl = null;
   }
 
-  function naCerrarModalPrintTrabajar(){
+  function naCerrarModalPrint(){
     document.getElementById('naPrintModal')?.classList.remove('open');
     naLimpiarPrintUrl();
   }
 
-  async function naAbrirModalPrintTrabajar(){
+  async function naAbrirModalPrint(target = 'avance'){
+    naPrintTarget = target === 'trabajar' ? 'trabajar' : 'avance';
     const modal = document.getElementById('naPrintModal');
     if(!modal) return;
+
+    const titleEl = document.getElementById('naPrintModalTitle');
+    const btnTabla = document.getElementById('naPrintMode-tabla');
+    if(naPrintTarget === 'avance'){
+      if(titleEl) titleEl.textContent = 'Vista previa de Print · Reporte de Avance';
+      if(btnTabla) btnTabla.textContent = 'KPIs + Tabla por Fecha';
+    } else {
+      if(titleEl) titleEl.textContent = 'Vista previa de Print · Trabajar';
+      if(btnTabla) btnTabla.textContent = 'Solo Tabla Actual';
+    }
+
     modal.classList.add('open');
-    await naCambiarModoPrintTrabajar(naPrintModoActual || 'completo');
+    await naCambiarModoPrint(naPrintModoActual || 'completo');
   }
 
-  async function naCambiarModoPrintTrabajar(modo){
+  async function naCambiarModoPrint(modo){
     naPrintModoActual = modo;
     ['completo', 'ejecutivo', 'tabla'].forEach(m => {
       document.getElementById('naPrintMode-' + m)?.classList.toggle('active', m === modo);
@@ -7496,7 +8112,8 @@
 
   async function naGenerarCapturaPrint(modo){
     const previewBox = document.getElementById('naPrintPreviewBox');
-    const source = document.getElementById('naTrabajarCaptureArea');
+    const isAvance = (naPrintTarget === 'avance');
+    const source = document.getElementById(isAvance ? 'naAvanceCaptureArea' : 'naTrabajarCaptureArea');
     if(!previewBox || !source) return;
 
     if(typeof html2canvas === 'undefined'){
@@ -7506,21 +8123,24 @@
 
     previewBox.innerHTML = '<div class="empty-state" style="color:var(--ink);"><span class="loading-dot"></span> Generando print en alta definición...</div>';
 
-    // Renderizamos los gráficos sin animación intermedia para capturarlos al 100% de su altura y nitidez
-    const chartsWrapLive = document.getElementById('naTrabChartsWrap');
     const neededCharts = (modo === 'completo' || modo === 'ejecutivo');
-    const wasHidden = !naTrabajarChartsVisible;
+    const canvasIds = isAvance
+      ? ['naChartAvanceFechas', 'naChartAvanceDestino', 'naChartAvanceGlobal']
+      : ['naChartPasillos', 'naChartDrops', 'naChartSemaforo'];
+    const chartsWrapId = isAvance ? 'naAvanceChartsWrap' : 'naTrabChartsWrap';
+    const chartsWrapLive = document.getElementById(chartsWrapId);
+    const wasHidden = isAvance ? !naAvanceChartsVisible : !naTrabajarChartsVisible;
+
     if(neededCharts){
       if(wasHidden && chartsWrapLive){
-        naTrabajarChartsVisible = true;
+        if(isAvance) naAvanceChartsVisible = true; else naTrabajarChartsVisible = true;
         chartsWrapLive.style.display = '';
       }
-      naRenderTrabajarAnalytics(true);
+      if(isAvance) naRenderAvance(true); else naRenderTrabajarAnalytics(true);
     }
 
-    // Capturamos instantáneas PNG de alta resolución de cada canvas vivo
     const canvasSnapshots = {};
-    ['naChartPasillos', 'naChartDrops', 'naChartSemaforo'].forEach(cid => {
+    canvasIds.forEach(cid => {
       const cv = document.getElementById(cid);
       if(cv && cv.width > 0 && cv.height > 0){
         try{ canvasSnapshots[cid] = cv.toDataURL('image/png', 1.0); }catch(_){}
@@ -7528,7 +8148,7 @@
     });
 
     if(neededCharts && wasHidden && chartsWrapLive){
-      naTrabajarChartsVisible = false;
+      if(isAvance) naAvanceChartsVisible = false; else naTrabajarChartsVisible = false;
       chartsWrapLive.style.display = 'none';
     }
 
@@ -7543,40 +8163,43 @@
       const kpisClone = clone.querySelector('.na-trab-kpis');
       if(kpisClone) kpisClone.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
 
-      const chartsClone = clone.querySelector('#naTrabChartsWrap');
+      const chartsClone = clone.querySelector('#' + chartsWrapId);
       if(chartsClone){
         chartsClone.style.display = neededCharts ? 'grid' : 'none';
         chartsClone.style.gridTemplateColumns = '1.15fr 1.15fr 0.9fr';
       }
 
-      const cardsClone = clone.querySelector('#naTrabCardsSection');
-      if(cardsClone){
-        cardsClone.style.display = (modo === 'tabla') ? 'none' : 'block';
+      if(!isAvance){
+        const cardsClone = clone.querySelector('#naTrabCardsSection');
+        if(cardsClone){
+          cardsClone.style.display = (modo === 'tabla') ? 'none' : 'block';
+        }
       }
 
-      const tableSecClone = clone.querySelector('#naTrabTableSection');
+      const tableSecId = isAvance ? '#naAvanceTableSection' : '#naTrabTableSection';
+      const tableSecClone = clone.querySelector(tableSecId);
       if(tableSecClone){
         tableSecClone.style.display = (modo === 'ejecutivo') ? 'none' : 'block';
         const wrapTbl = tableSecClone.querySelector('.na-table-wrap');
         if(wrapTbl) wrapTbl.style.overflow = 'visible';
 
-        // Limita a 45 filas en el print completo para que la imagen sea nítida en WhatsApp
-        const trs = tableSecClone.querySelectorAll('tbody tr');
-        const maxRowsPrint = (modo === 'tabla') ? 70 : 45;
-        if(trs.length > maxRowsPrint){
-          for(let i = maxRowsPrint; i < trs.length; i++){
-            trs[i].remove();
-          }
-          const noteEl = tableSecClone.querySelector('#naTrabPrintTruncNote');
-          if(noteEl){
-            noteEl.style.display = 'block';
-            noteEl.textContent = `Mostrando los primeros ${maxRowsPrint} de ${trs.length} registros en este print · Usa "Exportar PDF" o "Descargar Excel" para el listado completo.`;
+        if(!isAvance){
+          const trs = tableSecClone.querySelectorAll('tbody tr');
+          const maxRowsPrint = (modo === 'tabla') ? 70 : 45;
+          if(trs.length > maxRowsPrint){
+            for(let i = maxRowsPrint; i < trs.length; i++){
+              trs[i].remove();
+            }
+            const noteEl = tableSecClone.querySelector('#naTrabPrintTruncNote');
+            if(noteEl){
+              noteEl.style.display = 'block';
+              noteEl.textContent = `Mostrando los primeros ${maxRowsPrint} de ${trs.length} registros en este print · Usa "Exportar PDF" o "Descargar Excel" para el listado completo.`;
+            }
           }
         }
       }
 
-      // Reemplaza los canvas clonados por imágenes vectoriales/HD del gráfico vivo
-      ['naChartPasillos', 'naChartDrops', 'naChartSemaforo'].forEach(cid => {
+      canvasIds.forEach(cid => {
         const clonedCanvas = clone.querySelector('#' + cid);
         if(clonedCanvas && canvasSnapshots[cid]){
           const img = document.createElement('img');
@@ -7589,7 +8212,9 @@
       const foot = document.createElement('div');
       const ahora = new Date().toLocaleString('es-PE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true });
       foot.style.cssText = "margin-top:12px; padding-top:8px; border-top:1.5px dashed #CBD5E1; display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#5B6B82;";
-      foot.innerHTML = `<span>ANC Escáner · Módulo Control WMS (Bultos Enteros)</span><span>Print generado: ${escapeHtml(ahora)}</span>`;
+      foot.innerHTML = isAvance
+        ? `<span>ANC Escáner · Reporte Ejecutivo de Avance WMS</span><span>Print generado: ${escapeHtml(ahora)}</span>`
+        : `<span>ANC Escáner · Tablero Operativo Trabajar (Bultos Enteros)</span><span>Print generado: ${escapeHtml(ahora)}</span>`;
       clone.appendChild(foot);
 
       stage.appendChild(clone);
@@ -7609,16 +8234,20 @@
       const blob = await new Promise(res => renderedCanvas.toBlob(res, 'image/png', 1.0));
 
       naLimpiarPrintUrl();
-      const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
-      const slug = pasillo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const fechaSlug = new Date().toISOString().slice(0, 10);
+      let fileSlug = `print-reporte-avance-${modo}-${fechaSlug}.png`;
+      if(!isAvance){
+        const pasillo = document.getElementById('naFiltroPasillo')?.value || 'TODOS';
+        const pSlug = pasillo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        fileSlug = `print-trabajar-${pSlug}-${modo}-${fechaSlug}.png`;
+      }
 
       naPrintState.blob = blob;
       naPrintState.dataUrl = dataUrl;
       naPrintState.url = URL.createObjectURL(blob);
-      naPrintState.filename = `print-trabajar-${slug}-${modo}-${fechaSlug}.png`;
+      naPrintState.filename = fileSlug;
 
-      previewBox.innerHTML = `<img id="naPrintPreviewImg" src="${naPrintState.url}" alt="Print Trabajar">`;
+      previewBox.innerHTML = `<img id="naPrintPreviewImg" src="${naPrintState.url}" alt="Print WMS">`;
     }catch(err){
       console.error('Error generando print:', err);
       previewBox.innerHTML = '<div class="empty-state" style="color:var(--danger);">Ocurrió un error al generar la captura. Intenta de nuevo.</div>';
@@ -7627,7 +8256,7 @@
     }
   }
 
-  async function naCopiarCapturaTrabajar(){
+  async function naCopiarCaptura(){
     if(!naPrintState.blob){
       showToast('Espera a que termine de generarse la captura.', true);
       return;
@@ -7640,19 +8269,18 @@
       }
       throw new Error('clipboard_unavailable');
     }catch(_){
-      // En móviles sin soporte de portapapeles de imagen, intenta compartir nativo o descarga PNG
       try{
         const file = new File([naPrintState.blob], naPrintState.filename, { type: 'image/png' });
         if(navigator.canShare && navigator.canShare({ files: [file] })){
-          await navigator.share({ files: [file], title: 'Reporte Trabajar - ANC' });
+          await navigator.share({ files: [file], title: 'Reporte WMS - ANC' });
           return;
         }
       }catch(__){}
-      naDescargarCapturaTrabajar();
+      naDescargarCaptura();
     }
   }
 
-  function naDescargarCapturaTrabajar(){
+  function naDescargarCaptura(){
     if(!naPrintState.url){
       showToast('Espera a que termine de generarse la captura.', true);
       return;
@@ -7666,7 +8294,7 @@
     showToast('Imagen PNG descargada ✓');
   }
 
-  function naImprimirCapturaTrabajar(){
+  function naImprimirCaptura(){
     if(!naPrintState.dataUrl){
       showToast('Espera a que termine de generarse la captura.', true);
       return;
